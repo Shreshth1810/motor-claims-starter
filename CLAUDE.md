@@ -133,6 +133,7 @@ After Case 1, before Case 2 (14 Dec 2026):
   cookie picks one (person picker in the top bar), the guide switches to the claim's own customer. The mock
   provider picks canned answers per vehicle (`mock_outputs/examples/<vehicle key>/`), falling back to the
   shared ones. `tests/cases/test_case_01_examples.py` drives each example to Closed and checks its shares.
+- The "My work queue" nav item is labelled "My tasks" (user request; same page, /queue).
 - Claims ops sidebar "Remove claims" (demo housekeeping): takes a practice claim off every list (queues, Claims,
   Jobs, My claims, guide, registration duplicate check, finance lists) by marking the claim doc `removed` and
   adding a `removed_from_lists` event. Nothing is deleted; the append-only audit trail is untouched.

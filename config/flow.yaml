@@ -17,7 +17,7 @@ roles:
     summary: Verifies reporters who do not match the policy record and helps customers by phone.
     demo_user: U-CS
     nav:
-      - {label: My work queue, path: /queue}
+      - {label: My tasks, path: /queue}
       - {label: Intake queue, path: /page/intake-queue}
       - {label: Claims, path: /claims}
       - {label: Dashboard, path: /dashboard}
@@ -26,7 +26,7 @@ roles:
     summary: Registers claims, checks documents, runs triage, approves the repair scope and the claim amount.
     demo_user: U-OPS
     nav:
-      - {label: My work queue, path: /queue}
+      - {label: My tasks, path: /queue}
       - {label: Claims, path: /claims}
       - {label: Dashboard, path: /dashboard}
       - {label: Rules & config, path: /rules}
@@ -37,7 +37,7 @@ roles:
     summary: Inspects the vehicle on site and reports the loss (larger claims, from Case 2).
     demo_user: U-SURV
     nav:
-      - {label: My work queue, path: /queue}
+      - {label: My tasks, path: /queue}
       - {label: My inspections, path: /page/my-inspections}
       - {label: Claims, path: /claims}
       - {label: Dashboard, path: /dashboard}
@@ -46,7 +46,7 @@ roles:
     summary: Submits the repair estimate, repairs the car and sends the final invoice.
     demo_user: U-GARAGE
     nav:
-      - {label: My work queue, path: /queue}
+      - {label: My tasks, path: /queue}
       - {label: Jobs, path: /jobs}
       - {label: Claims, path: /claims}
       - {label: Dashboard, path: /dashboard}
@@ -55,7 +55,7 @@ roles:
     summary: Investigates claims that triage flags as high risk.
     demo_user: U-SIU
     nav:
-      - {label: My work queue, path: /queue}
+      - {label: My tasks, path: /queue}
       - {label: Referrals queue, path: /page/referrals-queue}
       - {label: Claims, path: /claims}
       - {label: Dashboard, path: /dashboard}
@@ -64,7 +64,7 @@ roles:
     summary: Handles third-party liability and disputes.
     demo_user: U-LEGAL
     nav:
-      - {label: My work queue, path: /queue}
+      - {label: My tasks, path: /queue}
       - {label: Liability queue, path: /page/liability-queue}
       - {label: Claims, path: /claims}
       - {label: Dashboard, path: /dashboard}
@@ -73,7 +73,7 @@ roles:
     summary: Verifies, authorises and issues the payment to the garage, then reconciles it with the bank.
     demo_user: U-FIN
     nav:
-      - {label: My work queue, path: /queue}
+      - {label: My tasks, path: /queue}
       - {label: Payment queue, path: /payments}
       - {label: Reconciliation, path: /reconciliation}
       - {label: Claims, path: /claims}

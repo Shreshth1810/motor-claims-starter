@@ -129,7 +129,7 @@ def queue(request: Request):
     actor = actor_for(request)
     owned = wf.statuses_owned_by(actor.role)
     rows = [{**c, "status_label": wf.label(c["status"])} for c in store.list_claims(owned) if can_view(actor, c)]
-    return _page(request, "queue.html", title="My work queue", claims=rows,
+    return _page(request, "queue.html", title="My tasks", claims=rows,
                  owned_statuses=[_status_view(wf, s) for s in owned])
 
 
