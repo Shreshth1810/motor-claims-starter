@@ -97,7 +97,7 @@ Update this section at the end of every milestone or case.
   digital review (AI parts list, ops accepts or corrects), Gate 1 scope with depreciation, 18% GST and deductible,
   repair and invoice match, Gate 2 within the handler's authority, maker-checker payment through the mock bank,
   reconciliation, closure (settlement notice, CMS closed, NCB reset). Screens: customer report/my claims/tracker,
-  garage jobs, finance payment queue and reconciliation, the claim workspace tabs and action bar. 168 tests
+  garage jobs, finance payment queue and reconciliation, the claim workspace tabs and action bar. 176 tests
   passing offline, including `tests/cases/test_case_01_happy_path.py` (it also renders every role's screens at
   every stage).
 - Next: Case 2.

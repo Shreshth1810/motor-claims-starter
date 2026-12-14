@@ -93,3 +93,29 @@ def test_gemini_without_key_stops_with_clear_message(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "")
     with pytest.raises(ProviderError, match="GEMINI_API_KEY"):
         GeminiProvider({"model": "some-model", "api_key_env": "GEMINI_API_KEY"})
+
+
+def test_mock_placeholders_follow_the_clock(monkeypatch):
+    from datetime import datetime, timedelta
+    from src.ai.provider import fill_placeholders
+    from src.core import timeutil
+    fixed = datetime(2026, 12, 14, 14, 30, tzinfo=timeutil.IST)
+    monkeypatch.setattr(timeutil, "now", lambda: fixed)
+    assert fill_placeholders("{{loss_date}} {{loss_time}}") == "2026-12-14 12:30"
+    assert fill_placeholders("{{date+10}}|{{date-14}}") == "2026-12-24|2026-11-30"
+    early = datetime(2026, 12, 14, 1, 0, tzinfo=timeutil.IST)
+    monkeypatch.setattr(timeutil, "now", lambda: early)
+    assert fill_placeholders("{{loss_date}} {{loss_time}}") == "2026-12-13 23:00"
+    assert fill_placeholders("no placeholders") == "no placeholders"
+
+
+def test_mock_variant_and_fallback():
+    out_schema = TASKS["intake_chat"]["output"]
+    mock = MockProvider()
+    turn1 = mock.generate_json("intake_chat", "", [], out_schema, variant="turn1")
+    complete = mock.generate_json("intake_chat", "", [], out_schema, variant="complete")
+    assert turn1["complete"] is False and complete["complete"] is True
+    fallback = mock.generate_json("intake_chat", "", [], out_schema, variant="no-such-variant")
+    assert fallback == mock.generate_json("intake_chat", "", [], out_schema)
+    with pytest.raises(ProviderError):
+        mock.generate_json("no_such_task", "", [], out_schema)

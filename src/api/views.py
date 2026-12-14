@@ -144,6 +144,7 @@ def workspace(claim: dict, actor: Actor) -> dict:
         "comparison": assessment.comparison(claim) if est else [],
         "scope_preview": assessment.scope_preview(claim) if est and not claim.get("scope") else None,
         "catalogue": catalogue,
+        "gst_rate": rules_config()["assessment"]["gst_rate"],
         "catalogue_json": json.dumps([{"id": p["id"], "name": p["name"], "material": p["material"],
                                        "price": p["price_by_segment"][claim["vehicle"]["body_type"]]}
                                       for p in catalogue]),

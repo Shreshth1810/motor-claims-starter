@@ -211,7 +211,7 @@
     const catalogue = parseData(builder, "catalogue", []);
     const byId = Object.fromEntries(catalogue.map((p) => [p.id, p]));
     const rate = Number(builder.dataset.labourRate || 0);
-    const gst = 0.18; // preview only; the server applies the GST rate from rules.yaml
+    const gst = Number(builder.dataset.gstRate || 0); // GST rate from rules.yaml; the server recomputes
     const table = el("table", { class: "table compact" });
     table.appendChild(el("thead", {}, [el("tr", {}, ["Type", "Item", "Qty / hours", "Amount", ""].map((h) => el("th", { text: h })))]));
     const tbody = el("tbody");
@@ -232,7 +232,7 @@
         tr.querySelector(".amt").textContent = inr(a);
         sum += a;
       });
-      total.textContent = "Total " + inr(sum) + " + GST " + inr(Math.round(sum * gst)) + " = " + inr(Math.round(sum * (1 + gst)));
+      total.textContent = "Total " + inr(sum) + " + GST " + Math.round(gst * 100) + "% " + inr(Math.round(sum * gst)) + " = " + inr(Math.round(sum * (1 + gst)));
     };
     const addLine = (kind, line) => {
       line = line || {};

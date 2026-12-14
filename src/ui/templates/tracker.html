@@ -34,7 +34,7 @@
     <input type="file" name="file" required accept="image/*,video/*,application/pdf">
     <button class="btn" type="submit">Upload</button>
   </form>
-  <p class="muted small">Photos and videos up to 18 MB. Each upload is checked automatically, then by our team.</p>
+  <p class="muted small">Photos and videos up to {{ t.max_mb }} MB. Each upload is checked automatically, then by our team.</p>
   {% endif %}
   {% if t.documents %}
   <h3>Uploaded</h3>

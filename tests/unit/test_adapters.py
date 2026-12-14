@@ -106,3 +106,14 @@ def test_bank_rejects_bad_input(seeded):
         bank.set_next_outcome("vanished")
     with pytest.raises(AdapterError):
         _pay(bank, amount=0)
+
+
+def test_channels_send_and_filter(seeded):
+    from src.adapters import get_channels
+    ch = get_channels()
+    a = ch.send(claim_id="INT-A", to_name="A", to_mobile="1", channel="sms", subject="s", body="b")
+    ch.send(claim_id="INT-B", to_name="B", to_mobile="2", channel="email", subject="s", body="b")
+    assert re.fullmatch(r"MSG-\d{6}", a["id"])
+    assert [m["id"] for m in ch.messages_for("INT-A")] == [a["id"]]
+    with pytest.raises(AdapterError):
+        ch.send(claim_id="INT-A", to_name="A", to_mobile="1", channel="pigeon", subject="s", body="b")

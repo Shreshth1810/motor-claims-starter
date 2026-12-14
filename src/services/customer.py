@@ -53,6 +53,7 @@ def tracker(actor: Actor, claim_id: str) -> dict:
                       for d in claim.get("documents", []) if d["uploaded_by"]["role"] == "customer"],
         "can_upload": claim["status"] == "evidence_pending",
         "upload_types": upload_types,
+        "max_mb": rules_config()["uploads"]["max_mb"],
         "customer_share": (claim.get("scope") or {}).get("customer_share"),
         "payments": [{k: p.get(k) for k in ("payee_name", "amount", "status", "txn_ref")}
                      for p in claim.get("payments", [])],

@@ -151,7 +151,7 @@
         <h3>{{ 'Revise' if estimate else 'Build' }} the estimate</h3>
         <p class="muted small">Parts are priced from the parts catalogue for a {{ claim.vehicle.body_type }}; labour at {{ claim.garage.labour_rate_per_hour|inr }} per hour; GST 18%.</p>
         <div id="estimate-builder" data-api="/api/claims/{{ claim.id }}/estimate" data-catalogue='{{ catalogue_json }}'
-             data-labour-rate="{{ claim.garage.labour_rate_per_hour }}" data-existing='{{ (estimate.lines if estimate else [])|tojson }}'></div>
+             data-labour-rate="{{ claim.garage.labour_rate_per_hour }}" data-gst-rate="{{ gst_rate }}" data-existing='{{ (estimate.lines if estimate else [])|tojson }}'></div>
         <div class="row-actions"><button class="btn btn-ghost" data-add="part" type="button">Add part</button>
           <button class="btn btn-ghost" data-add="paint_material" type="button">Add paint material</button>
           <button class="btn btn-ghost" data-add="labour" type="button">Add labour</button>

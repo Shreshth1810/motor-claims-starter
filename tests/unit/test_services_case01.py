@@ -253,3 +253,69 @@ def test_handler_limit_at_gate2(env):
         adjudication.decide(env["ops"], cid, "approve")
     senior = _user("U-OPS-SR")
     assert adjudication.decide(senior, cid, "approve")["decision"]["authority_level"] == "senior_handler"
+
+
+# --- registration -----------------------------------------------------------------------------------
+
+def test_registration_refuses_a_duplicate(env):
+    first = _registered(env)
+    fnol_id, ids, fields = _fnol(env)
+    second = intake.confirm(env["customer"], fnol_id, ids, fields, "G-01")
+    found = registration.preview(store.get_claim(second["id"]))
+    assert found["duplicates"] == [store.get_claim(first)["claim_no"]]
+    with pytest.raises(Conflict):
+        registration.register(env["ops"], second["id"], by="vehicle_no")
+
+
+def test_registration_refuses_loss_outside_cover(env):
+    fnol_id, ids, fields = _fnol(env)
+    claim = intake.confirm(env["customer"], fnol_id, ids, fields, "G-01")
+    doc = store.get_claim(claim["id"])
+    doc["loss"]["date"] = (timeutil.now() - timedelta(days=200)).date().isoformat()   # policy started 95 days ago
+    store.save_claim(doc)
+    assert registration.preview(doc)["in_force"] is False
+    with pytest.raises(Conflict):
+        registration.register(env["ops"], claim["id"], by="vehicle_no")
+
+
+def test_registration_lookup_by_mobile_matches_claim(env):
+    fnol_id, ids, fields = _fnol(env)
+    claim = intake.confirm(env["customer"], fnol_id, ids, fields, "G-01")
+    found = registration.preview(store.get_claim(claim["id"]), "mobile", "9876501001")
+    assert found["matches_claim"] is True and found["in_force"] is True
+    with pytest.raises(ServiceError):
+        registration.preview(store.get_claim(claim["id"]), "email")
+
+
+# --- closure, SLA stamps ------------------------------------------------------------------------------
+
+def test_close_sends_notice_and_resets_ncb(env):
+    from src.adapters import get_channels, get_pas
+    from src.services import closure
+    cid = _to_payment(env)
+    pay = payment.prepare(env["ops"], cid)
+    for step in (payment.verify, payment.authorise, payment.issue):
+        pay = step(env["finance"], cid, pay["id"])
+    with pytest.raises(Conflict):
+        closure.close(env["ops"], cid)                      # not settled until reconciled
+    payment.reconcile(env["finance"], cid, pay["id"])
+    claim = closure.close(env["ops"], cid)
+    assert claim["status"] == "closed"
+    [msg] = get_channels().messages_for(cid)
+    assert pay["txn_ref"] in msg["body"] and msg["to_mobile"] == "9876501001"
+    assert get_pas().find_policy(policy_no="PCP-2611001")["renewal_ncb_pct"] == 0
+
+
+def test_sla_stamped_on_every_status_change(env):
+    from src.core.workflow import get_workflow
+    wf = get_workflow()
+    cid = _to_adjudication(env)
+    claim = store.get_claim(cid)
+    hours = wf.status("in_adjudication").get("sla_hours")
+    assert claim["sla"]["status_entered_at"] == timeutil.now().isoformat(timespec="seconds")
+    expected = (timeutil.now() + timedelta(hours=hours)).isoformat(timespec="seconds") if hours else None
+    assert claim["sla"]["status_due_at"] == expected
+    no_sla = next(s for s in wf.statuses if not wf.status(s).get("sla_hours"))
+    doc = {"sla": {}}
+    wf._stamp_sla(doc, no_sla)
+    assert doc["sla"]["status_due_at"] is None
