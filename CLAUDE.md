@@ -89,7 +89,7 @@ Update this section at the end of every milestone or case.
 
 - Milestone 0 (Foundation): **done** (14 Dec 2026). Config, store, seed data, workflow and rules engines,
   mock adapters (PAS, CMS, IIB, bank), AI layer (Gemini and mock providers, five tasks, draft prompts), the UI
-  shell with role picker, per-role nav, workspace skeleton, dashboard placeholder and mock console; 131 unit
+  shell with role picker, per-role nav, workspace skeleton, dashboard placeholder and mock console; 132 unit
   tests passing offline.
 - Next: Case 1 (the happy path), Milestone 1.
 
