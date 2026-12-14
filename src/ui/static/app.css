@@ -38,6 +38,13 @@ body { margin: 0; font-family: var(--body); color: var(--ink); background: var(-
 a { color: var(--action); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 2px; }
 :focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 3px; }
+/* Form controls: always dark text on white, whatever the browser's own theme. */
+input, select, textarea { color: var(--ink); background-color: var(--paper); font: inherit; }
+input::placeholder, textarea::placeholder { color: var(--faint); opacity: 1; }
+select option { color: var(--ink); background: var(--paper); }
+input[type=file]::file-selector-button { margin-right: .7rem; padding: .35rem .8rem; border: 1px solid #c4d2df; border-radius: 5px;
+  background: var(--action-soft); color: var(--action); font: inherit; font-weight: 600; cursor: pointer; }
+input[type=file]::file-selector-button:hover { background: #d6e3ef; }
 h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: -.005em; line-height: 1.2; }
 h1 { font-size: 1.75rem; margin: 0 0 .25rem; }
 h2 { font-size: 1.15rem; margin: 0 0 .85rem; }
@@ -241,7 +248,8 @@ dl.facts dd { margin: 0; }
 .action-msg { margin-left: .5rem; color: var(--go); }
 .action-msg.error { color: var(--stop); }
 form.inline { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin: .8rem 0; }
-form.inline select, form.inline input[type=file] { padding: .4rem .5rem; border: 1px solid var(--line); border-radius: var(--r-control); font: inherit; background: var(--paper); }
+form.inline select, form.inline input[type=file] { padding: .4rem .55rem; border: 1px solid #c9cfc8; border-radius: var(--r-control); font: inherit; color: var(--ink); background: var(--paper); }
+form.inline select { min-width: 15rem; font-weight: 500; }
 
 /* ---------- Customer: report and tracker ---------- */
 .report { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.1rem; align-items: start; }
