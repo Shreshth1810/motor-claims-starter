@@ -51,8 +51,9 @@ class LLMProvider(ABC):
 
     @abstractmethod
     def generate_json(self, task: str, system_prompt: str, parts: list[Part], schema: type[BaseModel],
-                      variant: str | None = None) -> dict:
-        """Return a dict matching `schema`. `variant` only steers the mock provider's canned answers."""
+                      variant: str | None = None, example: str | None = None) -> dict:
+        """Return a dict matching `schema`. `variant` and `example` (a vehicle key) only steer the mock
+        provider's canned answers; a live model ignores them."""
 
     @abstractmethod
     def generate_text(self, prompt: str) -> str:
@@ -82,10 +83,16 @@ class MockProvider(LLMProvider):
     def __init__(self, model: str = "mock-canned-v1"):
         self.model = model
 
-    def generate_json(self, task, system_prompt, parts, schema, variant=None) -> dict:
-        """Canned answer from mock_outputs/<task>/<variant>.json, else mock_outputs/<task>.json.
-        Date placeholders are filled relative to now, so canned answers never go stale."""
-        candidates = ([MOCK_DIR / task / f"{variant}.json"] if variant else []) + [MOCK_DIR / f"{task}.json"]
+    def generate_json(self, task, system_prompt, parts, schema, variant=None, example=None) -> dict:
+        """Canned answer, most specific first: mock_outputs/examples/<example>/<task>-<variant>.json,
+        examples/<example>/<task>.json, <task>/<variant>.json, then <task>.json. `example` is the vehicle key
+        of a demo example (see data/samples/examples.yaml). Date placeholders are filled relative to now,
+        so canned answers never go stale."""
+        candidates = []
+        if example:
+            ex = MOCK_DIR / "examples" / example
+            candidates += ([ex / f"{task}-{variant}.json"] if variant else []) + [ex / f"{task}.json"]
+        candidates += ([MOCK_DIR / task / f"{variant}.json"] if variant else []) + [MOCK_DIR / f"{task}.json"]
         path = next((p for p in candidates if p.exists()), None)
         if path is None:
             raise ProviderError(f"No canned output for task {task!r}")
@@ -182,7 +189,7 @@ class GeminiProvider(LLMProvider):
             except Exception:  # a failed clean-up must not hide the answer or the real error
                 pass
 
-    def generate_json(self, task, system_prompt, parts, schema, variant=None) -> dict:
+    def generate_json(self, task, system_prompt, parts, schema, variant=None, example=None) -> dict:
         from google.genai import types
         config = types.GenerateContentConfig(
             system_instruction=system_prompt,

@@ -1,0 +1,35 @@
+{
+  "damaged_parts": [
+    {
+      "part": "Rear bumper",
+      "location": "rear",
+      "severity": "moderate",
+      "action": "replace",
+      "confidence": 0.91
+    },
+    {
+      "part": "Tail lamp (left)",
+      "location": "rear left",
+      "severity": "severe",
+      "action": "replace",
+      "confidence": 0.88
+    },
+    {
+      "part": "Boot lid / tailgate",
+      "location": "rear",
+      "severity": "moderate",
+      "action": "replace",
+      "confidence": 0.74
+    }
+  ],
+  "overall_severity": "moderate",
+  "consistent_with_description": true,
+  "possible_total_loss": false,
+  "image_quality_issues": [],
+  "confidence": 0.84,
+  "reasons": [
+    "Cracked rear bumper and a broken left tail lamp are visible",
+    "The boot lid is pushed in at the lower edge and does not close flush",
+    "A low-speed reversing impact with a pillar fits this damage"
+  ]
+}

@@ -66,12 +66,27 @@
     });
   }
 
-  // Switch role and open a page: role cards on the landing page and the Next step guide.
+  // Person picker: another demo person in the same role (for example another customer).
+  const personPicker = document.getElementById("person-picker");
+  if (personPicker) {
+    personPicker.addEventListener("change", async () => {
+      try {
+        const data = await postJSON("/api/session/role", { role: personPicker.dataset.role, user_id: personPicker.value });
+        window.location.href = data.home;
+      } catch (err) {
+        alert("Could not switch person: " + err.message);
+      }
+    });
+  }
+
+  // Switch role (and person) and open a page: role cards, practice claims and the Next step guide.
   document.querySelectorAll(".guide-go").forEach((btn) => {
     btn.addEventListener("click", async () => {
       btn.disabled = true;
       try {
-        await postJSON("/api/session/role", { role: btn.dataset.role });
+        const body = { role: btn.dataset.role };
+        if (btn.dataset.user) body.user_id = btn.dataset.user;
+        await postJSON("/api/session/role", body);
         window.location.href = btn.dataset.href;
       } catch (err) {
         btn.disabled = false;
@@ -283,6 +298,13 @@
       refresh();
     };
     parseData(builder, "existing", []).forEach((l) => addLine(l.kind, l));
+    const practice = document.getElementById("estimate-practice");
+    if (practice) {
+      practice.addEventListener("click", () => {
+        tbody.innerHTML = "";
+        parseData(practice, "lines", []).forEach((l) => addLine(l.kind, l.kind === "labour" ? { ...l, qty: l.hours } : l));
+      });
+    }
     document.querySelectorAll("[data-add]").forEach((b) => b.addEventListener("click", () => addLine(b.dataset.add)));
     refresh();
     document.getElementById("estimate-save").addEventListener("click", async (e) => {
@@ -315,6 +337,15 @@
     const confirmBtn = document.getElementById("confirm-btn");
     const confirmMsg = document.getElementById("confirm-msg");
     const state = { turns: [], resultIds: [], fnolId: null, pending: [] };
+    // Practice claim: put the example's next customer message in the box (first message, then the follow-up).
+    const practiceFill = document.getElementById("practice-fill");
+    if (practiceFill) {
+      practiceFill.addEventListener("click", () => {
+        const said = state.turns.filter((t) => t.speaker === "customer").length;
+        text.value = said === 0 ? practiceFill.dataset.message : practiceFill.dataset.follow;
+        text.focus();
+      });
+    }
 
     const say = (who, words) => {
       log.appendChild(el("div", { class: "msg msg-" + who, text: words }));

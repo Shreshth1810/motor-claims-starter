@@ -1,0 +1,27 @@
+{
+  "reply": "I'm sorry to hear that, Mr Qureshi. Is anyone hurt, and was any other vehicle, person or property involved?",
+  "language": "en",
+  "extracted": {
+    "loss_date": "{{loss_date}}",
+    "loss_time": "{{loss_time}}",
+    "location": "Sector 17 society parking, Vashi, Navi Mumbai",
+    "description": "Reversed into a concrete pillar in the society parking; rear bumper cracked, left tail lamp broken, boot lid pushed in",
+    "vehicle_no": "MH 43 BK 7723",
+    "driver_name": "Imran Qureshi",
+    "driver_is_owner": true,
+    "injuries": null,
+    "third_party_involved": null,
+    "police_informed": null
+  },
+  "suggested_claim_type": "od",
+  "missing_fields": [
+    "injuries",
+    "third_party_involved"
+  ],
+  "complete": false,
+  "confidence": 0.82,
+  "reasons": [
+    "Damage to the insured car only: own damage",
+    "Injuries and third parties not yet confirmed"
+  ]
+}

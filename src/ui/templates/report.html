@@ -4,6 +4,14 @@
   <h1>Report a claim</h1>
   <p class="muted">Tell us what happened, in English or Hindi. Your policy {{ policy.policy_no }} covers {{ policy.vehicle.make }} {{ policy.vehicle.model }} {{ policy.vehicle_no_display }}.</p>
 </div>
+{% if example %}
+<div class="practice-hint">
+  <strong>Practice claim: {{ example.what_happened }}</strong>
+  <span class="muted small">First message: &ldquo;{{ example.message }}&rdquo; When the assistant asks, reply: &ldquo;{{ example.follow_up }}&rdquo;
+    Choose {{ 'Speedline Motors' }} as the garage.</span>
+  <button class="btn btn-sm btn-ghost" type="button" id="practice-fill" data-message="{{ example.message }}" data-follow="{{ example.follow_up }}">Type the next message for me</button>
+</div>
+{% endif %}
 <div class="report" id="report" data-policy-vehicle="{{ policy.vehicle_no_display }}">
   <section class="panel chat-panel">
     <div class="chat-log" id="chat-log">

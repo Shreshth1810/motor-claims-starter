@@ -85,6 +85,42 @@ def test_format_inr():
     assert format_inr(None) == "-"
 
 
+def test_person_picker_switches_customer_and_refuses_a_user_of_another_role(client):
+    me = client.post("/api/session/role", json={"role": "customer", "user_id": "U-CUST-02"}).json()
+    assert me["user"]["name"] == "Imran Qureshi"
+    session = client.get("/api/session").json()
+    assert session["user"]["id"] == "U-CUST-02" and len(session["users"]) >= 5
+    assert "Imran Qureshi" in client.get("/report").text and 'id="person-picker"' in client.get("/report").text
+    assert client.post("/api/session/role", json={"role": "customer", "user_id": "U-OPS"}).status_code == 400
+    # The guide talks to Imran about his own report, not another customer's claim.
+    report = client.get("/report").text
+    assert "Switch to Rohan" not in report and "You are here" in report
+    # Switching role without a person goes back to that role's default person.
+    assert _as(client, "customer")["user"]["id"] == "U-CUST"
+
+
+def test_landing_lists_the_practice_claims(client):
+    page = client.get("/").text
+    assert "Practice claims" in page
+    for name in ("Rohan", "Imran", "Zoya", "Meera", "Farhan"):
+        assert f"Report as {name}" in page
+
+
+def test_run_seeds_an_empty_database_only(db):
+    import run
+    from src.core import store
+    from src.core.config import db_path
+    from src.core.seeding import load_all
+    path = db_path()
+    if path.exists():
+        path.unlink()
+    assert run.needs_seed() is True
+    store.init_db()                                   # tables but no data
+    assert run.needs_seed() is True
+    load_all()
+    assert run.needs_seed() is False
+
+
 def test_landing_page_lists_roles_and_the_next_step(client):
     page = client.get("/")
     assert page.status_code == 200

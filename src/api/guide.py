@@ -140,24 +140,50 @@ def steps_for(claim: dict | None) -> list[dict]:
     return []
 
 
-def focus_claim(claim_id: str | None) -> dict | None:
-    """The claim the guide talks about: the one on screen, else the most recently updated open claim."""
+def focus_claim(claim_id: str | None, policy_no: str | None = None) -> dict | None:
+    """The claim the guide talks about: the one on screen, else the most recently updated open claim (for a
+    customer, only claims on their own policy)."""
     if claim_id and claim_id != "preview":
         claim = store.get_claim(claim_id)
         if claim and claim.get("vehicle"):
             return claim
-    claims = [c for c in store.list_claims() if c.get("vehicle")]
+    claims = [c for c in store.list_claims() if c.get("vehicle")
+              and (policy_no is None or (c.get("policy") or {}).get("policy_no") == policy_no)]
     if not claims:
         return None
     open_ = [c for c in claims if c["status"] not in ("closed", "rejected")]
     return max(open_ or claims, key=lambda c: c["updated_at"])
 
 
-def guide(current_role: str, claim_id: str | None = None) -> dict:
-    claim = focus_claim(claim_id)
+PARTY_ROLES = ("customer", "garage")      # people tied to one claim: its policyholder and its garage
+
+
+def claim_user(role: str, claim: dict | None) -> dict | None:
+    """The demo user who acts for this role on this claim: the claim's own policyholder or garage, else the
+    role's default demo user."""
+    users = [u for u in store.list_rows("users") if u.get("role") == role]
+    if claim and role in PARTY_ROLES:
+        want = (("policy_no", (claim.get("policy") or {}).get("policy_no")) if role == "customer"
+                else ("garage_id", (claim.get("garage") or {}).get("id")))
+        for u in users:
+            if want[1] and (u.get("linked") or {}).get(want[0]) == want[1]:
+                return u
+    default = get_workflow().roles[role]["demo_user"]
+    return next((u for u in users if u["id"] == default), None)
+
+
+def guide(current_role: str, claim_id: str | None = None, current_user_id: str | None = None) -> dict:
+    me = store.get_row("users", current_user_id) if current_user_id else None
+    policy_no = (me.get("linked") or {}).get("policy_no") if me and current_role == "customer" else None
+    claim = focus_claim(claim_id, policy_no)
     steps = steps_for(claim)
     for s in steps:
-        s["mine"] = s["role"] == current_role
+        # With no claim yet, a customer who is acting reports their own; otherwise the claim's own people.
+        user = me if (claim is None and me and s["role"] == current_role) else claim_user(s["role"], claim)
+        if user:
+            s["person"], s["user_id"] = user["name"], user["id"]
+        s["mine"] = s["role"] == current_role and (
+            s["role"] not in PARTY_ROLES or not current_user_id or s.get("user_id") == current_user_id)
     return {"claim": {"id": claim["id"], "ref": claim.get("claim_no") or claim["id"], "status": claim["status"],
                       "status_label": get_workflow().label(claim["status"])} if claim else None,
             "steps": steps}

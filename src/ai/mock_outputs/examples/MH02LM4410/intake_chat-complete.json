@@ -1,0 +1,24 @@
+{
+  "reply": "Thank you. I have everything I need. Please check the summary on the right and confirm it to report your claim.",
+  "language": "en",
+  "extracted": {
+    "loss_date": "{{loss_date}}",
+    "loss_time": "{{loss_time}}",
+    "location": "Powai Lake Road near IIT Main Gate, Powai, Mumbai",
+    "description": "Front right corner hit a steel barricade on a narrow turn; right headlamp smashed, bumper reinforcement bent, right fender dented",
+    "vehicle_no": "MH 02 LM 4410",
+    "driver_name": "Meera Joshi",
+    "driver_is_owner": true,
+    "injuries": false,
+    "third_party_involved": false,
+    "police_informed": false
+  },
+  "suggested_claim_type": "od",
+  "missing_fields": [],
+  "complete": true,
+  "confidence": 0.9,
+  "reasons": [
+    "Damage to the insured car only: own damage",
+    "No injuries and no third party involved"
+  ]
+}

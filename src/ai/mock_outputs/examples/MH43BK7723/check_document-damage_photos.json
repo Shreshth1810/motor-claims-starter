@@ -1,0 +1,30 @@
+{
+  "detected_doc_type": "damage_photo",
+  "matches_expected_type": true,
+  "readable": true,
+  "quality_issues": [],
+  "extracted_fields": [
+    {
+      "name": "visible_registration_no",
+      "value": "MH43BK7723"
+    },
+    {
+      "name": "damage_area",
+      "value": "rear"
+    }
+  ],
+  "field_checks": [
+    {
+      "field": "registration_no",
+      "expected": "MH 43 BK 7723",
+      "found": "MH43BK7723",
+      "match": true
+    }
+  ],
+  "verdict": "pass",
+  "confidence": 0.88,
+  "reasons": [
+    "Clear, well-lit images of the damaged rear of the insured car",
+    "Number plate visible and matches the policy"
+  ]
+}

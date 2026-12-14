@@ -15,7 +15,7 @@
 <div class="role-grid">
   {% for c in cards if c.in_case1 %}
   <button type="button" class="role-card role-{{ c.id }} guide-go{% if c.next %} has-next{% endif %}{% if c.id == role %} current{% endif %}"
-          data-role="{{ c.id }}" data-href="{{ c.href }}">
+          data-role="{{ c.id }}" data-user="{{ c.user_id }}" data-href="{{ c.href }}">
     <span class="role-card-top">
       <span class="avatar">{{ c.name[:1] }}</span>
       <span class="role-card-id"><strong>{{ c.label }}</strong><span class="muted small">{{ c.name }}, {{ c.title }}</span></span>
@@ -27,6 +27,37 @@
   </button>
   {% endfor %}
 </div>
+
+{% if examples %}
+<h2 class="section-title">Practice claims <span class="muted small">(Case 1: own damage up to ₹50,000, repaired at Speedline Motors)</span></h2>
+<p class="muted small section-note">Each one is a different customer, car and accident, so the depreciation, deductible and shares come out
+  differently. Start one as the customer; the Next step guide then takes you through every role. The report page
+  and the garage's estimate screen show what to type and enter.</p>
+<div class="example-grid">
+  {% for ex in examples %}
+  <article class="example-card">
+    <header>
+      <span class="plate">{{ ex.vehicle_no }}</span>
+      <span class="example-who"><strong>{{ ex.customer }}</strong><span class="muted small">{{ ex.car }}</span></span>
+    </header>
+    <p>{{ ex.what_happened }}</p>
+    <p class="example-shows"><strong>Shows:</strong> {{ ex.shows }}</p>
+    <dl class="example-figures">
+      <div><dt>Estimate</dt><dd>{{ ex.expected.estimate_total|inr }}</dd></div>
+      <div><dt>Insurer pays</dt><dd>{{ ex.expected.insurer_share|inr }}</dd></div>
+      <div><dt>Customer pays</dt><dd>{{ ex.expected.customer_share|inr }}</dd></div>
+    </dl>
+    <footer>
+      {% if ex.claim %}
+      <span class="muted small">Latest claim {{ ex.claim.ref }}: {{ ex.claim.status_label }}</span>
+      <button type="button" class="btn btn-sm btn-ghost guide-go" data-role="customer" data-user="{{ ex.user_id }}" data-href="/tracker?claim={{ ex.claim.id }}">Open as {{ ex.first_name }}</button>
+      {% endif %}
+      <button type="button" class="btn btn-sm guide-go" data-role="customer" data-user="{{ ex.user_id }}" data-href="/report">Report as {{ ex.first_name }}</button>
+    </footer>
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
 
 <h2 class="section-title">Other roles <span class="muted small">(their journeys arrive in later cases)</span></h2>
 <div class="role-grid compact">

@@ -1,0 +1,35 @@
+{
+  "damaged_parts": [
+    {
+      "part": "ORVM assembly",
+      "location": "left",
+      "severity": "severe",
+      "action": "replace",
+      "confidence": 0.9
+    },
+    {
+      "part": "Side skirt",
+      "location": "left",
+      "severity": "moderate",
+      "action": "replace",
+      "confidence": 0.83
+    },
+    {
+      "part": "Front left door shell",
+      "location": "front left",
+      "severity": "minor",
+      "action": "repair",
+      "confidence": 0.76
+    }
+  ],
+  "overall_severity": "moderate",
+  "consistent_with_description": true,
+  "possible_total_loss": false,
+  "image_quality_issues": [],
+  "confidence": 0.83,
+  "reasons": [
+    "The left outside mirror is broken off its mount",
+    "The left side skirt is detached and scraped",
+    "A shallow dent and scrape on the front left door looks repairable"
+  ]
+}

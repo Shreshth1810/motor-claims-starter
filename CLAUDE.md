@@ -97,7 +97,7 @@ Update this section at the end of every milestone or case.
   digital review (AI parts list, ops accepts or corrects), Gate 1 scope with depreciation, 18% GST and deductible,
   repair and invoice match, Gate 2 within the handler's authority, maker-checker payment through the mock bank,
   reconciliation, closure (settlement notice, CMS closed, NCB reset). Screens: customer report/my claims/tracker,
-  garage jobs, finance payment queue and reconciliation, the claim workspace tabs and action bar. 184 tests
+  garage jobs, finance payment queue and reconciliation, the claim workspace tabs and action bar. 195 tests
   passing offline, including `tests/cases/test_case_01_happy_path.py` (it also renders every role's screens at
   every stage).
 - Next: Case 2.
@@ -125,6 +125,14 @@ After Case 1, before Case 2 (14 Dec 2026):
   the Files API, waited on until processed, and deleted after the call. Upload limit per file is now 100 MB.
 - `LLM_PROVIDER` (mock or gemini) lives in `.env.local`; `.env.example` documents all three settings. The
   config default is gemini, so without a key set `LLM_PROVIDER=mock`.
+- UI restyle: navy frame, a colour per role, AI shown in violet; landing page at `/` to pick who to act as; a
+  "Next step" guide on every page names the person who acts next and switches to them.
+- `python run.py` seeds the database only when it has no data; `scripts/seed.py` is for deliberate resets.
+- Five Case 1 practice claims (`data/samples/examples.yaml`): Rohan plus four new customer users (U-CUST-02..05,
+  Mumbai-area policies, all repaired at Speedline Motors). A role can now have several demo people: a `user`
+  cookie picks one (person picker in the top bar), the guide switches to the claim's own customer. The mock
+  provider picks canned answers per vehicle (`mock_outputs/examples/<vehicle key>/`), falling back to the
+  shared ones. `tests/cases/test_case_01_examples.py` drives each example to Closed and checks its shares.
 
 Open after Case 1:
 - Live Gemini still not run (no key). The Gemini AI test waits for KPMG to confirm sample images may be sent.

@@ -1,0 +1,40 @@
+{
+  "detected_doc_type": "rc",
+  "matches_expected_type": true,
+  "readable": true,
+  "quality_issues": [],
+  "extracted_fields": [
+    {
+      "name": "registration_no",
+      "value": "MH43BK7723"
+    },
+    {
+      "name": "owner_name",
+      "value": "IMRAN QURESHI"
+    },
+    {
+      "name": "chassis_no",
+      "value": "MALA851CLLM772319"
+    }
+  ],
+  "field_checks": [
+    {
+      "field": "registration_no",
+      "expected": "MH 43 BK 7723",
+      "found": "MH43BK7723",
+      "match": true
+    },
+    {
+      "field": "owner_name",
+      "expected": "Imran Qureshi",
+      "found": "IMRAN QURESHI",
+      "match": true
+    }
+  ],
+  "verdict": "pass",
+  "confidence": 0.93,
+  "reasons": [
+    "Document is a registration certificate as expected",
+    "Registration number and owner name match the policy"
+  ]
+}

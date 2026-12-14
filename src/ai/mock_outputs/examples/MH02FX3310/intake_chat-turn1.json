@@ -1,0 +1,27 @@
+{
+  "reply": "I'm sorry to hear that, Ms Siddiqui. Is anyone hurt, and was any other vehicle, person or property involved?",
+  "language": "en",
+  "extracted": {
+    "loss_date": "{{loss_date}}",
+    "loss_time": "{{loss_time}}",
+    "location": "Basement parking, Bandra Kurla Complex, Mumbai",
+    "description": "Scraped the left side against a pillar entering a basement car park; left mirror broken, side skirt off, front left door dented",
+    "vehicle_no": "MH 02 FX 3310",
+    "driver_name": "Zoya Siddiqui",
+    "driver_is_owner": true,
+    "injuries": null,
+    "third_party_involved": null,
+    "police_informed": null
+  },
+  "suggested_claim_type": "od",
+  "missing_fields": [
+    "injuries",
+    "third_party_involved"
+  ],
+  "complete": false,
+  "confidence": 0.82,
+  "reasons": [
+    "Damage to the insured car only: own damage",
+    "Injuries and third parties not yet confirmed"
+  ]
+}

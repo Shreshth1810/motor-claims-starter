@@ -1,0 +1,32 @@
+{
+  "summary": "Own-damage claim: a stone thrown up by a truck cracked the windshield on the expressway in daytime, and the car was repaired cashless at a network garage. The assessed amount follows the approved scope, with depreciation, GST and the compulsory deductible applied by the rules engine.",
+  "recommendation": "admissible",
+  "points": [
+    {
+      "point": "The loss date falls inside the period of insurance",
+      "clause_ref": "SCH-PERIOD"
+    },
+    {
+      "point": "Damage to the windshield by an external object (a stone thrown up by a truck) is covered",
+      "clause_ref": "SEC1-OD"
+    },
+    {
+      "point": "Depreciation applied by the rules engine: none on glass, 50% on the rubber moulding; labour paid in full",
+      "clause_ref": "SEC1-DEP"
+    },
+    {
+      "point": "Compulsory deductible of Rs 2,000 for a 2,393 cc car plus the Rs 2,500 voluntary deductible chosen on the policy",
+      "clause_ref": "SEC1-DED"
+    },
+    {
+      "point": "The driver held a valid licence on the loss date",
+      "clause_ref": "EXC-DL"
+    }
+  ],
+  "concerns": [],
+  "confidence": 0.88,
+  "reasons": [
+    "Cover, documents and review findings are consistent",
+    "The invoice matches the approved repair scope"
+  ]
+}

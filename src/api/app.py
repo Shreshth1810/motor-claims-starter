@@ -9,8 +9,8 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from src.api import guide, views
-from src.api.deps import actor_for, current_role, demo_user, format_inr, home_path, role_can_open
+from src.api import examples, guide, views
+from src.api.deps import actor_for, current_role, demo_user, format_inr, home_path, role_can_open, role_users
 from src.api.routers import claims, mock, session
 from src.adapters import AdapterError, get_bank, get_pas
 from src.ai.provider import ProviderError
@@ -79,9 +79,11 @@ def _page(request: Request, template: str, status_code: int = 200, **ctx) -> HTM
         "role_label": wf.roles[role]["label"],
         "roles": [{"id": r, "label": v["label"]} for r, v in wf.roles.items()],
         "nav": wf.roles[role]["nav"],
-        "user": demo_user(role),
+        "user": (user := demo_user(role, request)),
+        "role_users": role_users(role),
         "path": request.url.path,
-        "guide": guide.guide(role, request.path_params.get("claim_id") or request.query_params.get("claim")),
+        "guide": guide.guide(role, request.path_params.get("claim_id") or request.query_params.get("claim"),
+                             user.get("id")),
     }
     return templates.TemplateResponse(request, template, {**base, **ctx}, status_code=status_code)
 
@@ -110,12 +112,13 @@ def landing(request: Request):
         next_by_role.setdefault(s["role"], s)
     cards = []
     for r, cfg in wf.roles.items():
-        user = demo_user(r)
         step = next_by_role.get(r)
+        user = (store.get_row("users", step["user_id"]) if step and step.get("user_id") else None) or demo_user(r)
         cards.append({"id": r, "label": cfg["label"], "summary": cfg.get("summary", ""), "name": user["name"],
-                      "title": user.get("title", ""), "next": step, "href": step["href"] if step else home_path(r),
-                      "in_case1": r in CASE1_ROLES})
-    return _page(request, "landing.html", title="Choose a role", cards=cards, landing=True)
+                      "user_id": user["id"], "title": user.get("title", ""), "next": step,
+                      "href": step["href"] if step else home_path(r), "in_case1": r in CASE1_ROLES})
+    return _page(request, "landing.html", title="Choose a role", cards=cards, landing=True,
+                 examples=examples.with_status())
 
 
 @app.get("/queue", response_class=HTMLResponse, include_in_schema=False)
@@ -167,7 +170,7 @@ def workspace(claim_id: str, request: Request):
                  status_label=wf.label(claim["status"]), sla=sla,
                  sla_hours=wf.status(claim["status"]).get("sla_hours"), stages=stages, tabs=TABS,
                  next_transitions=[_status_view(wf, s) for s in wf.allowed_targets(claim["status"], actor.role)],
-                 **ctx)
+                 example=examples.for_claim(claim), **ctx)
 
 
 # --- customer ------------------------------------------------------------------------------------
@@ -180,7 +183,8 @@ def report(request: Request):
     policy = get_pas().find_policy(policy_no=actor.linked["policy_no"])
     garages = [g for g in store.list_rows("garages") if g["network"]]
     garages.sort(key=lambda g: g["city"] != policy["city"])
-    return _page(request, "report.html", title="Report a claim", policy=policy, garages=garages)
+    return _page(request, "report.html", title="Report a claim", policy=policy, garages=garages,
+                 example=examples.for_user(actor.user.get("id")))
 
 
 @app.get("/my-claims", response_class=HTMLResponse, include_in_schema=False)

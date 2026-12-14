@@ -1,0 +1,40 @@
+{
+  "detected_doc_type": "rc",
+  "matches_expected_type": true,
+  "readable": true,
+  "quality_issues": [],
+  "extracted_fields": [
+    {
+      "name": "registration_no",
+      "value": "MH02FX3310"
+    },
+    {
+      "name": "owner_name",
+      "value": "ZOYA SIDDIQUI"
+    },
+    {
+      "name": "chassis_no",
+      "value": "MA1ZN2ZD8SN331014"
+    }
+  ],
+  "field_checks": [
+    {
+      "field": "registration_no",
+      "expected": "MH 02 FX 3310",
+      "found": "MH02FX3310",
+      "match": true
+    },
+    {
+      "field": "owner_name",
+      "expected": "Zoya Siddiqui",
+      "found": "ZOYA SIDDIQUI",
+      "match": true
+    }
+  ],
+  "verdict": "pass",
+  "confidence": 0.93,
+  "reasons": [
+    "Document is a registration certificate as expected",
+    "Registration number and owner name match the policy"
+  ]
+}

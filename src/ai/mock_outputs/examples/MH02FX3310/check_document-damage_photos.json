@@ -1,0 +1,30 @@
+{
+  "detected_doc_type": "damage_photo",
+  "matches_expected_type": true,
+  "readable": true,
+  "quality_issues": [],
+  "extracted_fields": [
+    {
+      "name": "visible_registration_no",
+      "value": "MH02FX3310"
+    },
+    {
+      "name": "damage_area",
+      "value": "left side"
+    }
+  ],
+  "field_checks": [
+    {
+      "field": "registration_no",
+      "expected": "MH 02 FX 3310",
+      "found": "MH02FX3310",
+      "match": true
+    }
+  ],
+  "verdict": "pass",
+  "confidence": 0.88,
+  "reasons": [
+    "Clear, well-lit images of the damaged left side of the insured car",
+    "Number plate visible and matches the policy"
+  ]
+}

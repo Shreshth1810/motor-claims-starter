@@ -1,0 +1,43 @@
+{
+  "detected_doc_type": "dl",
+  "matches_expected_type": true,
+  "readable": true,
+  "quality_issues": [],
+  "extracted_fields": [
+    {
+      "name": "name",
+      "value": "MEERA JOSHI"
+    },
+    {
+      "name": "dl_no",
+      "value": "MH02 20180033519"
+    },
+    {
+      "name": "valid_from",
+      "value": "{{date-3000}}"
+    },
+    {
+      "name": "valid_to",
+      "value": "{{date+4000}}"
+    },
+    {
+      "name": "vehicle_classes",
+      "value": "LMV"
+    }
+  ],
+  "field_checks": [
+    {
+      "field": "name",
+      "expected": "Meera Joshi",
+      "found": "MEERA JOSHI",
+      "match": true
+    }
+  ],
+  "verdict": "pass",
+  "confidence": 0.91,
+  "reasons": [
+    "Document is a driving licence as expected",
+    "Holder name matches the policy holder, who was driving",
+    "LMV class covers a private car"
+  ]
+}

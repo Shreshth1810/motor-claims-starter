@@ -155,6 +155,29 @@ input[type=file]::file-selector-button:hover { background: #dde8f7; }
 .role-card-cta { margin-top: auto; color: var(--rc); font-weight: 600; }
 .role-grid.compact .role-card { padding: .85rem 1rem; box-shadow: none; }
 .role-grid.compact .role-card-summary { font-size: .9rem; color: var(--muted); }
+/* Practice claims (landing) and practice hints (report page, garage estimate) */
+.section-note { max-width: 78ch; margin: -.35rem 0 .9rem; }
+.example-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 1rem; margin-bottom: 1.6rem; }
+.example-card { display: flex; flex-direction: column; gap: .6rem; padding: 1rem 1.1rem; background: var(--surface);
+  border: 1px solid var(--line); border-left: 4px solid #0e8a7e; border-radius: var(--r); box-shadow: var(--shadow); }
+.example-card header { display: flex; align-items: flex-start; gap: .7rem; }
+.example-card header .plate { flex: none; margin-top: .1rem; }
+.example-who { display: flex; flex-direction: column; line-height: 1.3; }
+.example-card p { margin: 0; color: var(--ink-2); }
+.example-shows { font-size: .9rem; }
+.example-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; margin: .1rem 0 0; padding: .55rem .65rem;
+  background: var(--surface-2); border-radius: var(--r-sm); }
+.example-figures div { display: flex; flex-direction: column; }
+.example-figures dt { font-size: .75rem; color: var(--muted); }
+.example-figures dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.example-card footer { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: auto; padding-top: .2rem; }
+.example-card footer .muted { flex: 1 1 100%; }
+.practice-hint { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .8rem; margin: .8rem 0 1rem; padding: .7rem .9rem;
+  background: #e8f6f4; border: 1px solid #b5e0da; border-left: 4px solid #0e8a7e; border-radius: var(--r-sm); }
+.practice-hint strong { flex: 1 1 100%; color: #0b5f57; }
+.practice-hint .muted { flex: 1 1 32rem; color: var(--ink-2); }
+.person-picker select { max-width: 11rem; }
+
 .tag { display: inline-block; padding: .1rem .55rem; border-radius: 99px; font-size: .75rem; font-weight: 600; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
 .tag-next { background: var(--rc); color: #fff; border-color: var(--rc); }
 

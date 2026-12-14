@@ -1,0 +1,27 @@
+{
+  "reply": "I'm sorry to hear that, Ms Joshi. Is anyone hurt, and was any other vehicle, person or property involved?",
+  "language": "en",
+  "extracted": {
+    "loss_date": "{{loss_date}}",
+    "loss_time": "{{loss_time}}",
+    "location": "Powai Lake Road near IIT Main Gate, Powai, Mumbai",
+    "description": "Front right corner hit a steel barricade on a narrow turn; right headlamp smashed, bumper reinforcement bent, right fender dented",
+    "vehicle_no": "MH 02 LM 4410",
+    "driver_name": "Meera Joshi",
+    "driver_is_owner": true,
+    "injuries": null,
+    "third_party_involved": null,
+    "police_informed": null
+  },
+  "suggested_claim_type": "od",
+  "missing_fields": [
+    "injuries",
+    "third_party_involved"
+  ],
+  "complete": false,
+  "confidence": 0.82,
+  "reasons": [
+    "Damage to the insured car only: own damage",
+    "Injuries and third parties not yet confirmed"
+  ]
+}

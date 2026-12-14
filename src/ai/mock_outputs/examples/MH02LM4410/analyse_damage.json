@@ -1,0 +1,35 @@
+{
+  "damaged_parts": [
+    {
+      "part": "Headlamp assembly (right)",
+      "location": "front right",
+      "severity": "severe",
+      "action": "replace",
+      "confidence": 0.92
+    },
+    {
+      "part": "Front bumper reinforcement",
+      "location": "front",
+      "severity": "moderate",
+      "action": "replace",
+      "confidence": 0.71
+    },
+    {
+      "part": "Front right fender",
+      "location": "front right",
+      "severity": "minor",
+      "action": "repair",
+      "confidence": 0.78
+    }
+  ],
+  "overall_severity": "moderate",
+  "consistent_with_description": true,
+  "possible_total_loss": false,
+  "image_quality_issues": [],
+  "confidence": 0.8,
+  "reasons": [
+    "The right headlamp lens and housing are smashed",
+    "The bumper reinforcement behind the right corner is bent",
+    "The right fender has a shallow dent that can be repaired"
+  ]
+}

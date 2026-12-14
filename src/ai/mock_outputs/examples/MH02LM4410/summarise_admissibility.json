@@ -1,0 +1,32 @@
+{
+  "summary": "Own-damage claim: the insured car hit a steel barricade on a narrow turn in daytime, and the car was repaired cashless at a network garage. The assessed amount follows the approved scope, with depreciation, GST and the compulsory deductible applied by the rules engine.",
+  "recommendation": "admissible",
+  "points": [
+    {
+      "point": "The loss date falls inside the period of insurance",
+      "clause_ref": "SCH-PERIOD"
+    },
+    {
+      "point": "Damage by accidental external means (impact with a barricade) is covered",
+      "clause_ref": "SEC1-OD"
+    },
+    {
+      "point": "Depreciation applied by the rules engine: 50% on plastic parts and paint material, and the metal rate for the car's age on the bumper reinforcement; labour paid in full",
+      "clause_ref": "SEC1-DEP"
+    },
+    {
+      "point": "Compulsory deductible of Rs 2,000 applies for a 2,184 cc car",
+      "clause_ref": "SEC1-DED"
+    },
+    {
+      "point": "The driver held a valid licence on the loss date",
+      "clause_ref": "EXC-DL"
+    }
+  ],
+  "concerns": [],
+  "confidence": 0.88,
+  "reasons": [
+    "Cover, documents and review findings are consistent",
+    "The invoice matches the approved repair scope"
+  ]
+}

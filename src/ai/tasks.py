@@ -18,6 +18,7 @@ from src.ai.schemas import (
     TASKS, AdmissibilityInput, AnalyseDamageInput, CheckDocumentInput, IntakeChatInput, ScoreRiskInput,
 )
 from src.core import store, timeutil
+from src.core.normalise import reg_key
 
 PROMPT_DIR = Path(__file__).resolve().parent / "prompts"
 
@@ -28,6 +29,16 @@ def load_prompt(task: str) -> str:
 
 def _coerce(model: type[BaseModel], value) -> BaseModel:
     return value if isinstance(value, model) else model.model_validate(value)
+
+
+def _example_key(inp: BaseModel, claim_id: str | None) -> str | None:
+    """The vehicle this call is about, as a key (MH02DN4521). Only the mock provider uses it, to pick the
+    canned answers of a demo example."""
+    vehicle_no = getattr(inp, "known_vehicle_no", None) or getattr(inp, "policy_vehicle_no", None)
+    if not vehicle_no and claim_id:
+        claim = store.get_claim(claim_id) or {}
+        vehicle_no = (claim.get("vehicle") or {}).get("reg_no")
+    return reg_key(vehicle_no) if vehicle_no else None
 
 
 def _run(task: str, inp: BaseModel, claim_id: str | None, provider: LLMProvider | None,
@@ -43,7 +54,8 @@ def _run(task: str, inp: BaseModel, claim_id: str | None, provider: LLMProvider 
     for f in files:
         parts.append(Part.of_text(f"Attached file: {f.ref or Path(f.path).name} ({f.mime_type})"))
         parts.append(Part.of_file(f.path, f.mime_type))
-    output = provider.generate_json(task, load_prompt(task), parts, spec["output"], variant=variant)
+    output = provider.generate_json(task, load_prompt(task), parts, spec["output"], variant=variant,
+                                    example=_example_key(inp, claim_id))
     output = spec["output"].model_validate(output).model_dump()
     if extra_output:
         output.update(extra_output)

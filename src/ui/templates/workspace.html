@@ -152,6 +152,13 @@
         <p class="muted small">Parts are priced from the parts catalogue for a {{ claim.vehicle.body_type }}; labour at {{ claim.garage.labour_rate_per_hour|inr }} per hour; GST {{ (gst_rate * 100)|round|int }}%.</p>
         <div id="estimate-builder" data-api="/api/claims/{{ claim.id }}/estimate" data-catalogue='{{ catalogue_json }}'
              data-labour-rate="{{ claim.garage.labour_rate_per_hour }}" data-gst-rate="{{ gst_rate }}" data-existing='{{ (estimate.lines if estimate else [])|tojson }}'></div>
+        {% if example and not estimate %}
+        <div class="practice-hint">
+          <strong>Practice claim: {{ example.customer }}</strong>
+          <span class="muted small">The estimate for this example is {{ example.estimate_lines|join('; ') }}.</span>
+          <button class="btn btn-sm btn-ghost" id="estimate-practice" type="button" data-lines='{{ example.estimate|tojson }}'>Fill in the practice estimate</button>
+        </div>
+        {% endif %}
         <div class="row-actions"><button class="btn btn-ghost" data-add="part" type="button">Add part</button>
           <button class="btn btn-ghost" data-add="paint_material" type="button">Add paint material</button>
           <button class="btn btn-ghost" data-add="labour" type="button">Add labour</button>

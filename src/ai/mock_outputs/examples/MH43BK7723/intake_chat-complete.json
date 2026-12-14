@@ -1,0 +1,24 @@
+{
+  "reply": "Thank you. I have everything I need. Please check the summary on the right and confirm it to report your claim.",
+  "language": "en",
+  "extracted": {
+    "loss_date": "{{loss_date}}",
+    "loss_time": "{{loss_time}}",
+    "location": "Sector 17 society parking, Vashi, Navi Mumbai",
+    "description": "Reversed into a concrete pillar in the society parking; rear bumper cracked, left tail lamp broken, boot lid pushed in",
+    "vehicle_no": "MH 43 BK 7723",
+    "driver_name": "Imran Qureshi",
+    "driver_is_owner": true,
+    "injuries": false,
+    "third_party_involved": false,
+    "police_informed": false
+  },
+  "suggested_claim_type": "od",
+  "missing_fields": [],
+  "complete": true,
+  "confidence": 0.9,
+  "reasons": [
+    "Damage to the insured car only: own damage",
+    "No injuries and no third party involved"
+  ]
+}

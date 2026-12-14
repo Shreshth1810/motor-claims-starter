@@ -43,6 +43,16 @@
               {% endfor %}
             </select>
           </label>
+          {% if role_users|length > 1 %}
+          <label class="role-picker person-picker">
+            <span class="sr-only">Person</span>
+            <select id="person-picker" aria-label="Switch person in this role" data-role="{{ role }}">
+              {% for u in role_users %}
+              <option value="{{ u.id }}" {% if u.id == user.id %}selected{% endif %}>{{ u.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          {% endif %}
           <div class="user-chip" title="{{ user.title }}">
             <span class="avatar">{{ user.name[:1] }}</span>
             <span class="user-text"><strong>{{ user.name }}</strong><small>{{ user.title }}</small></span>
@@ -65,7 +75,7 @@
             <div class="guide-go-wrap">
               {% if here %}<span class="guide-here">You are here</span>
               {% elif s.mine %}<a class="btn btn-sm" href="{{ s.href }}">Go there</a>
-              {% else %}<button type="button" class="btn btn-sm btn-ghost guide-go" data-role="{{ s.role }}" data-href="{{ s.href }}">Switch to {{ s.role_label }}</button>{% endif %}
+              {% else %}<button type="button" class="btn btn-sm btn-ghost guide-go" data-role="{{ s.role }}"{% if s.user_id %} data-user="{{ s.user_id }}"{% endif %} data-href="{{ s.href }}">Switch to {{ s.person }}</button>{% endif %}
             </div>
           </div>
           {% endfor %}

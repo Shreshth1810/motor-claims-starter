@@ -1,4 +1,4 @@
-"""Generate the fictional RC and driving licence images for the Case 1 demo.
+"""Generate the fictional RC and driving licence images for the Case 1 practice claims.
 
 Both are drawn with Pillow from the synthetic seed data, carry a large SPECIMEN watermark and are not
 copies of any real document layout. Damage photos and the walkaround video are supplied by the user.
@@ -12,11 +12,13 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
+import yaml
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "data" / "samples" / "case01"
+SAMPLES = ROOT / "data" / "samples"
 SEED = ROOT / "data" / "seed"
+MOCK = ROOT / "src" / "ai" / "mock_outputs"
 
 
 def _font(size: int):
@@ -48,15 +50,20 @@ def _card(title: str, subtitle: str, rows: list[tuple[str, str]], accent: tuple[
     return img
 
 
-def main() -> int:
-    policy = next(p for p in json.loads((SEED / "policies.json").read_text(encoding="utf-8"))
-                  if p["policy_no"] == "PCP-2611001")
-    vehicle = next(v for v in json.loads((SEED / "vehicles.json").read_text(encoding="utf-8"))
-                   if v["reg_no"] == policy["vehicle_no"])
-    today = date.today()
-    reg_date = today + timedelta(days=vehicle["registration_offset_days"])
-    OUT.mkdir(parents=True, exist_ok=True)
+def _dl_no(vehicle_no: str) -> str:
+    """The licence number the mock AI reads for this example's DL (Rohan's is the shared default)."""
+    key = "".join(ch for ch in vehicle_no.upper() if ch.isalnum())
+    canned = MOCK / "examples" / key / "check_document-dl.json"
+    if canned.exists():
+        fields = json.loads(canned.read_text(encoding="utf-8"))["extracted_fields"]
+        return next(f["value"] for f in fields if f["name"] == "dl_no")
+    return "MH02 20190045217"
 
+
+def draw(policy: dict, vehicle: dict, out: Path, today: date) -> None:
+    reg_date = today + timedelta(days=vehicle["registration_offset_days"])
+    default = _dl_no(vehicle["reg_no"]) == "MH02 20190045217"      # Rohan: matches the shared canned DL
+    out.mkdir(parents=True, exist_ok=True)
     rc = _card("CERTIFICATE OF REGISTRATION", "Fictional transport authority - demo specimen", [
         ("Registration no", vehicle["reg_no"]),
         ("Owner", policy["holder_name"].upper()),
@@ -67,18 +74,29 @@ def main() -> int:
         ("Date of registration", reg_date.isoformat()),
         ("Hypothecated to", vehicle.get("financier") or "-"),
     ], (15, 42, 74))
-    rc.save(OUT / "rc_specimen.png")
-
+    rc.save(out / "rc_specimen.png")
     dl = _card("DRIVING LICENCE", "Fictional licensing authority - demo specimen", [
         ("Name", policy["holder_name"].upper()),
-        ("Licence no", "MH02 20190045217"),
+        ("Licence no", _dl_no(vehicle["reg_no"])),
         ("Valid from (non-transport)", (today - timedelta(days=2500)).isoformat()),
-        ("Valid to (non-transport)", (today + timedelta(days=4800)).isoformat()),
-        ("Vehicle classes", "LMV, MCWG"),
+        ("Valid to (non-transport)", (today + timedelta(days=4800 if default else 4000)).isoformat()),
+        ("Vehicle classes", "LMV, MCWG" if default else "LMV"),
         ("City", policy["city"]),
     ], (29, 90, 60))
-    dl.save(OUT / "dl_specimen.png")
-    print(f"Wrote {OUT / 'rc_specimen.png'} and {OUT / 'dl_specimen.png'}")
+    dl.save(out / "dl_specimen.png")
+    print(f"Wrote {out / 'rc_specimen.png'} and {out / 'dl_specimen.png'}")
+
+
+def main() -> int:
+    """One RC and DL per practice claim (data/samples/examples.yaml): case01/ for Rohan Mehta, <example id>/
+    for the others."""
+    policies = {p["vehicle_no"]: p for p in json.loads((SEED / "policies.json").read_text(encoding="utf-8"))}
+    vehicles = {v["reg_no"]: v for v in json.loads((SEED / "vehicles.json").read_text(encoding="utf-8"))}
+    examples = yaml.safe_load((SAMPLES / "examples.yaml").read_text(encoding="utf-8"))["examples"]
+    today = date.today()
+    for ex in examples:
+        folder = "case01" if ex["user_id"] == "U-CUST" else ex["id"]
+        draw(policies[ex["vehicle_no"]], vehicles[ex["vehicle_no"]], SAMPLES / folder, today)
     return 0
 
 

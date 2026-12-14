@@ -1,0 +1,40 @@
+{
+  "detected_doc_type": "rc",
+  "matches_expected_type": true,
+  "readable": true,
+  "quality_issues": [],
+  "extracted_fields": [
+    {
+      "name": "registration_no",
+      "value": "MH01EF9001"
+    },
+    {
+      "name": "owner_name",
+      "value": "FARHAN SHAIKH"
+    },
+    {
+      "name": "chassis_no",
+      "value": "MBJ11JV4000900106"
+    }
+  ],
+  "field_checks": [
+    {
+      "field": "registration_no",
+      "expected": "MH 01 EF 9001",
+      "found": "MH01EF9001",
+      "match": true
+    },
+    {
+      "field": "owner_name",
+      "expected": "Farhan Shaikh",
+      "found": "FARHAN SHAIKH",
+      "match": true
+    }
+  ],
+  "verdict": "pass",
+  "confidence": 0.93,
+  "reasons": [
+    "Document is a registration certificate as expected",
+    "Registration number and owner name match the policy"
+  ]
+}

@@ -121,6 +121,27 @@ def test_mock_variant_and_fallback():
         mock.generate_json("no_such_task", "", [], out_schema)
 
 
+def test_mock_answers_per_example_vehicle():
+    """A practice example's car gets its own canned answers; any other car falls back to the shared ones."""
+    out_schema = TASKS["intake_chat"]["output"]
+    mock = MockProvider()
+    imran = mock.generate_json("intake_chat", "", [], out_schema, variant="complete", example="MH43BK7723")
+    assert imran["extracted"]["vehicle_no"] == "MH 43 BK 7723" and imran["complete"] is True
+    other = mock.generate_json("intake_chat", "", [], out_schema, variant="complete", example="XX00XX0000")
+    assert other == mock.generate_json("intake_chat", "", [], out_schema, variant="complete")
+
+
+def test_every_example_has_canned_answers_that_fit_the_schemas():
+    from src.core.config import ROOT
+    mock = MockProvider()
+    folders = [p for p in (ROOT / "src/ai/mock_outputs/examples").iterdir() if p.is_dir()]
+    assert len(folders) >= 4
+    for folder in folders:
+        for f in folder.glob("*.json"):
+            task, _, variant = f.stem.partition("-")
+            mock.generate_json(task, "", [], TASKS[task]["output"], variant=variant or None, example=folder.name)
+
+
 # --- Gemini media handling (offline: a fake client stands in for the SDK's network calls) ---------------
 
 class _FakeFile:

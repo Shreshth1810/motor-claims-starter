@@ -33,8 +33,9 @@ class Session:
     def __init__(self, client):
         self.c = client
 
-    def as_role(self, role: str) -> "Session":
-        r = self.c.post("/api/session/role", json={"role": role})
+    def as_role(self, role: str, user_id: str | None = None) -> "Session":
+        body = {"role": role, **({"user_id": user_id} if user_id else {})}
+        r = self.c.post("/api/session/role", json=body)
         assert r.status_code == 200, r.text
         return self
 
@@ -50,7 +51,7 @@ class Session:
             assert r.status_code == 200, f"{url}: {r.status_code} {r.text}"
         return r.json()
 
-    def screens_render(self, claim_id: str, back_to: str) -> None:
+    def screens_render(self, claim_id: str, back_to: str, customer_user: str | None = None) -> None:
         """Render every role's screens for this claim (catches template errors), then switch back to `back_to`."""
         pages = {
             "customer": ["/report", "/my-claims", f"/tracker?claim={claim_id}"],
@@ -59,7 +60,7 @@ class Session:
             "finance": ["/payments", "/reconciliation"],
         }
         for role, urls in pages.items():
-            self.as_role(role)
+            self.as_role(role, customer_user if role == "customer" else None)
             for url in urls:
                 r = self.c.get(url)
                 assert r.status_code == 200, f"{role} {url}: {r.status_code} {r.text[-2000:]}"

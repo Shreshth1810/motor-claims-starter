@@ -8,6 +8,7 @@ from src.core.config import settings
 from src.core.workflow import get_workflow
 
 ROLE_COOKIE = "role"
+USER_COOKIE = "user"
 
 
 def current_role(request: Request) -> str:
@@ -16,18 +17,31 @@ def current_role(request: Request) -> str:
     return role if role in roles else settings()["default_role"]
 
 
-def demo_user(role: str) -> dict:
-    """The default demo user for a role (from the users table; a fallback if the database is not seeded)."""
+def role_users(role: str) -> list[dict]:
+    """Every demo user who holds this role, the role's default user first."""
+    default = get_workflow().roles[role]["demo_user"]
+    users = [u for u in store.list_rows("users") if u.get("role") == role]
+    return sorted(users, key=lambda u: (u["id"] != default, u["id"]))
+
+
+def demo_user(role: str, request: Request | None = None) -> dict:
+    """The person acting in a role: the one picked (user cookie) if they hold the role, else the role's
+    default demo user (a fallback if the database is not seeded)."""
     cfg = get_workflow().roles[role]
+    picked = request.cookies.get(USER_COOKIE) if request is not None else None
+    if picked and picked != cfg["demo_user"]:
+        user = store.get_row("users", picked)
+        if user and user.get("role") == role:
+            return user
     user = store.get_row("users", cfg["demo_user"])
     return user or {"id": cfg["demo_user"], "name": cfg["label"], "role": role, "title": cfg["label"]}
 
 
 def actor_for(request: Request):
-    """The acting person: the role from the role picker and that role's demo user."""
+    """The acting person: the role from the role picker and the person picked in it."""
     from src.services.common import Actor
     role = current_role(request)
-    user = demo_user(role)
+    user = demo_user(role, request)
     return Actor(role=role, name=user["name"], user=user)
 
 

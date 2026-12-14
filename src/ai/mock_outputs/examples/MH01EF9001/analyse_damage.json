@@ -1,0 +1,28 @@
+{
+  "damaged_parts": [
+    {
+      "part": "Windshield glass",
+      "location": "front",
+      "severity": "severe",
+      "action": "replace",
+      "confidence": 0.95
+    },
+    {
+      "part": "Windshield moulding",
+      "location": "front",
+      "severity": "minor",
+      "action": "replace",
+      "confidence": 0.7
+    }
+  ],
+  "overall_severity": "moderate",
+  "consistent_with_description": true,
+  "possible_total_loss": false,
+  "image_quality_issues": [],
+  "confidence": 0.82,
+  "reasons": [
+    "A long crack runs across the driver's line of sight, so the glass must be replaced",
+    "The moulding is normally replaced with the windshield",
+    "A stone impact point is visible, which fits the description"
+  ]
+}

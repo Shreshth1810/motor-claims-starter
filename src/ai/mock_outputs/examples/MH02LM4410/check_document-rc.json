@@ -1,0 +1,40 @@
+{
+  "detected_doc_type": "rc",
+  "matches_expected_type": true,
+  "readable": true,
+  "quality_issues": [],
+  "extracted_fields": [
+    {
+      "name": "registration_no",
+      "value": "MH02LM4410"
+    },
+    {
+      "name": "owner_name",
+      "value": "MEERA JOSHI"
+    },
+    {
+      "name": "chassis_no",
+      "value": "MA1TA2MD4NN441024"
+    }
+  ],
+  "field_checks": [
+    {
+      "field": "registration_no",
+      "expected": "MH 02 LM 4410",
+      "found": "MH02LM4410",
+      "match": true
+    },
+    {
+      "field": "owner_name",
+      "expected": "Meera Joshi",
+      "found": "MEERA JOSHI",
+      "match": true
+    }
+  ],
+  "verdict": "pass",
+  "confidence": 0.93,
+  "reasons": [
+    "Document is a registration certificate as expected",
+    "Registration number and owner name match the policy"
+  ]
+}

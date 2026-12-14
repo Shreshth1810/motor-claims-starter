@@ -1,0 +1,96 @@
+# Practice claims for Case 1: own damage, cashless at Speedline Motors, up to Rs 50,000, low risk, digital review.
+# Each one is a different customer, car and accident, so the numbers come out differently. The landing page lists
+# them; tests/cases/test_case_01_examples.py drives every one through the API and checks the shares below.
+#
+# Everything here is synthetic. The mock AI answers for each car live in src/ai/mock_outputs/examples/<vehicle key>/.
+# Estimate lines are what the garage enters: catalogue parts (priced for the car's body type) and labour hours
+# (at Speedline's Rs 1,100 an hour).
+
+examples:
+  - id: ex1-swift-divider
+    user_id: U-CUST
+    customer: Rohan Mehta
+    vehicle_no: MH 02 DN 4521
+    car: Maruti Suzuki Swift (hatchback, 1,197 cc, about 13 months old)
+    what_happened: Swerved to avoid a two-wheeler and hit the road divider on the Western Express Highway.
+    shows: Plastic parts and paint at 50% depreciation, Rs 1,000 deductible.
+    message: I hit the road divider on the Western Express Highway near Andheri about two hours ago while avoiding a bike. The front bumper and grille are broken and the bonnet is dented.
+    follow_up: Nobody is hurt and no other vehicle was involved.
+    estimate:
+      - {kind: part, part_id: P-001, qty: 1}                     # Front bumper
+      - {kind: part, part_id: P-003, qty: 1}                     # Front bumper grille
+      - {kind: paint_material, part_id: P-059, qty: 2}           # Paint material, 2 panels
+      - {kind: labour, description: Bonnet denting, hours: 3}
+      - {kind: labour, description: Bumper remove and refit, hours: 2}
+      - {kind: labour, description: Paint labour, 2 panels, hours: 4}
+    expected: {estimate_total: 30208.0, insurer_share: 19945.0, customer_share: 10263.0}
+
+  - id: ex2-i10-pillar
+    user_id: U-CUST-02
+    customer: Imran Qureshi
+    vehicle_no: MH 43 BK 7723
+    car: Hyundai Grand i10 Nios (hatchback, 1,197 cc, about 46 months old)
+    what_happened: Reversed into a concrete pillar in his housing society's parking in Vashi.
+    shows: A metal part (boot lid) replaced on an older car, so metal depreciation applies too.
+    message: I reversed into a concrete pillar in my society parking in Vashi this morning. The rear bumper is cracked, the left tail lamp is broken and the boot lid is pushed in.
+    follow_up: No one was hurt and there was no other vehicle. I was driving.
+    estimate:
+      - {kind: part, part_id: P-002, qty: 1}                     # Rear bumper
+      - {kind: part, part_id: P-029, qty: 1}                     # Tail lamp (left)
+      - {kind: part, part_id: P-005, qty: 1}                     # Boot lid / tailgate
+      - {kind: paint_material, part_id: P-059, qty: 2}           # Paint material, 2 panels
+      - {kind: labour, description: Rear bumper and tail lamp remove and refit, hours: 2}
+      - {kind: labour, description: Boot lid fitting and alignment, hours: 2}
+      - {kind: labour, description: Paint labour, 2 panels, hours: 4}
+    expected: {estimate_total: 44250.0, insurer_share: 30004.5, customer_share: 14245.5}
+
+  - id: ex3-scorpio-scrape
+    user_id: U-CUST-03
+    customer: Zoya Siddiqui
+    vehicle_no: MH 02 FX 3310
+    car: Mahindra Scorpio-N (SUV, 2,184 cc, about 5 months old, zero-depreciation cover)
+    what_happened: Scraped the left side against a pillar turning into a basement car park at Bandra Kurla Complex.
+    shows: Zero-depreciation cover (no depreciation at all) and the Rs 2,000 deductible for engines over 1,500 cc.
+    message: I scraped the left side of my Scorpio against a pillar while turning into the basement parking at BKC today. The left mirror is broken, the side skirt has come off and the front left door is dented.
+    follow_up: Nobody is injured and no other vehicle or person was involved.
+    estimate:
+      - {kind: part, part_id: P-033, qty: 1}                     # ORVM assembly
+      - {kind: part, part_id: P-018, qty: 1}                     # Side skirt
+      - {kind: paint_material, part_id: P-059, qty: 2}           # Paint material, 2 panels
+      - {kind: labour, description: Front left door denting, hours: 3}
+      - {kind: labour, description: Mirror and side skirt fitting, hours: 1}
+      - {kind: labour, description: Paint labour, 2 panels, hours: 4}
+    expected: {estimate_total: 36627.2, insurer_share: 34627.2, customer_share: 2000.0}
+
+  - id: ex4-thar-barricade
+    user_id: U-CUST-04
+    customer: Meera Joshi
+    vehicle_no: MH 02 LM 4410
+    car: Mahindra Thar (SUV, 2,184 cc, about 39 months old)
+    what_happened: Clipped a steel barricade with the front right corner on a narrow turn near Powai Lake.
+    shows: SUV part prices, a metal part at the 25% age bracket, and the Rs 2,000 deductible.
+    message: My Thar hit a steel barricade on a narrow turn near Powai Lake around noon. The right headlamp is smashed, the bumper reinforcement is bent and the right fender is dented.
+    follow_up: I was driving, nobody was hurt, and no other vehicle was involved.
+    estimate:
+      - {kind: part, part_id: P-028, qty: 1}                     # Headlamp assembly (right)
+      - {kind: part, part_id: P-016, qty: 1}                     # Front bumper reinforcement
+      - {kind: paint_material, part_id: P-059, qty: 1}           # Paint material, 1 panel
+      - {kind: labour, description: Front right fender denting, hours: 2}
+      - {kind: labour, description: Headlamp and reinforcement fitting, hours: 2}
+      - {kind: labour, description: Paint labour, 1 panel, hours: 2}
+    expected: {estimate_total: 35541.6, insurer_share: 21269.6, customer_share: 14272.0}
+
+  - id: ex5-innova-windshield
+    user_id: U-CUST-05
+    customer: Farhan Shaikh
+    vehicle_no: MH 01 EF 9001
+    car: Toyota Innova Crysta (SUV, 2,393 cc, about 59 months old)
+    what_happened: A stone thrown up by a truck cracked the windshield on the Mumbai-Pune Expressway.
+    shows: Glass has no depreciation even on an older car, and the policy's Rs 2,500 voluntary deductible is added to the Rs 2,000 compulsory one.
+    message: A stone from a truck hit my windshield on the Mumbai-Pune Expressway near Khalapur this morning and it has cracked right across. I drove back slowly.
+    follow_up: No injuries. The truck did not stop and nothing else was damaged.
+    estimate:
+      - {kind: part, part_id: P-021, qty: 1}                     # Windshield glass
+      - {kind: part, part_id: P-056, qty: 1}                     # Windshield moulding
+      - {kind: labour, description: Windshield removal and fitting, hours: 2}
+    expected: {estimate_total: 22136.8, insurer_share: 16834.4, customer_share: 5302.4}

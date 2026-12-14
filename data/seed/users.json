@@ -1,5 +1,9 @@
 [
   {"id": "U-CUST", "name": "Rohan Mehta", "role": "customer", "title": "Policyholder (PCP-2611001)", "authority_level": null, "authority_limit": null, "linked": {"policy_no": "PCP-2611001", "mobile": "9876501001"}},
+  {"id": "U-CUST-02", "name": "Imran Qureshi", "role": "customer", "title": "Policyholder (PCP-2611019)", "authority_level": null, "authority_limit": null, "linked": {"policy_no": "PCP-2611019", "mobile": "9876501019"}},
+  {"id": "U-CUST-03", "name": "Zoya Siddiqui", "role": "customer", "title": "Policyholder (PCP-2611014)", "authority_level": null, "authority_limit": null, "linked": {"policy_no": "PCP-2611014", "mobile": "9876501014"}},
+  {"id": "U-CUST-04", "name": "Meera Joshi", "role": "customer", "title": "Policyholder (PCP-2611024)", "authority_level": null, "authority_limit": null, "linked": {"policy_no": "PCP-2611024", "mobile": "9876501024"}},
+  {"id": "U-CUST-05", "name": "Farhan Shaikh", "role": "customer", "title": "Policyholder (PCP-2611006)", "authority_level": null, "authority_limit": null, "linked": {"policy_no": "PCP-2611006", "mobile": "9876501006"}},
   {"id": "U-CS", "name": "Anita Fernandes", "role": "customer_service", "title": "Customer service executive", "authority_level": null, "authority_limit": null, "linked": {}},
   {"id": "U-OPS", "name": "Rahul Verma", "role": "claims_ops", "title": "Claims handler", "authority_level": "handler", "authority_limit": 50000, "linked": {}},
   {"id": "U-OPS-SR", "name": "Shalini Menon", "role": "claims_ops", "title": "Senior claims handler", "authority_level": "senior_handler", "authority_limit": 200000, "linked": {}},
