@@ -116,6 +116,19 @@
   </table>
 </section>
 
+<section class="panel" id="messages">
+  <h2>Channels: messages sent ({{ messages|length }})</h2>
+  {% if messages %}
+  <table class="table compact">
+    <thead><tr><th>ID</th><th>Claim</th><th>Channel</th><th>To</th><th>Subject</th><th>Sent</th></tr></thead>
+    <tbody>{% for m in messages %}
+      <tr><td>{{ m.id }}</td><td>{{ m.claim_id }}</td><td>{{ m.channel }}</td><td>{{ m.to_name }}<div class="muted small">{{ m.to_mobile }}</div></td>
+          <td>{{ m.subject }}<div class="muted small">{{ m.body }}</div></td><td class="nowrap">{{ (m.sent_at or '')[:16].replace('T', ' ') }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">No messages yet. Settlement notices appear here when a claim is closed.</p>{% endif %}
+</section>
+
 <section class="panel" id="parts">
   <details>
     <summary><strong>Parts price list ({{ parts|length }})</strong></summary>

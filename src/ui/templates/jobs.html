@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><h1>Jobs</h1><p class="muted">Claims sent to {{ user.name }}.</p></div>
+<section class="panel">
+  {% if jobs %}
+  <table class="table">
+    <thead><tr><th>Claim</th><th>Vehicle</th><th>Customer</th><th>Status</th><th>Your next step</th></tr></thead>
+    <tbody>{% for j in jobs %}
+      <tr><td><a href="/claims/{{ j.id }}">{{ j.claim_no or j.id }}</a></td>
+        <td>{{ j.vehicle.reg_no }} · {{ j.vehicle.make }} {{ j.vehicle.model }}</td><td>{{ j.policy.holder_name }}</td>
+        <td><span class="status">{{ j.status_label }}</span></td>
+        <td>{{ j.todo|join('; ') or '-' }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="empty"><strong>No jobs yet.</strong><span>Claims appear here when a customer chooses your garage.</span></div>{% endif %}
+</section>
+{% endblock %}

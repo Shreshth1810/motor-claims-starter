@@ -45,6 +45,18 @@ class InsuranceInformationBureau(ABC):
         """Past claims on the vehicle, newest first."""
 
 
+class Channels(ABC):
+    """Customer messaging (app, SMS, WhatsApp, email)."""
+
+    @abstractmethod
+    def send(self, *, claim_id: str, to_name: str, to_mobile: str, channel: str, subject: str,
+             body: str) -> dict:
+        """Send a message; returns the message record with its id."""
+
+    @abstractmethod
+    def messages_for(self, claim_id: str) -> list[dict]: ...
+
+
 class Bank(ABC):
     """Payment rail."""
 

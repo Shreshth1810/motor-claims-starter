@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+{% if not t %}
+<div class="page-head"><h1>Claim tracker</h1></div>
+<section class="panel"><div class="empty"><strong>No claims to track.</strong><span><a href="/report">Report a claim</a></span></div></section>
+{% else %}
+<div class="page-head">
+  <h1>Claim {{ t.claim_no or t.id }}</h1>
+  <p class="muted">{{ t.vehicle.make }} {{ t.vehicle.model }} {{ t.vehicle.reg_no }} · loss on {{ t.loss.date }} · {{ t.garage.name }}</p>
+  {% if mine|length > 1 %}<p class="small">Other claims: {% for c in mine %}{% if c.id != t.id %}<a href="/tracker?claim={{ c.id }}">{{ c.claim_no or c.id }}</a> {% endif %}{% endfor %}</p>{% endif %}
+</div>
+<ol class="stepper" aria-label="Claim stages">
+  {% for s in t.stages %}<li class="step step-{{ s.state }}"><span class="dot">{{ loop.index }}</span><span class="step-name">{{ s.name }}</span></li>{% endfor %}
+</ol>
+<section class="panel">
+  <h2><span class="status">{{ t.status_label }}</span></h2>
+  <p>{{ t.message }}</p>
+  {% if t.customer_share %}<p>Your share of the repair bill (depreciation, GST on it and the deductible): <strong>{{ t.customer_share|inr }}</strong>, paid to the garage.</p>{% endif %}
+</section>
+
+<section class="panel">
+  <h2>Documents</h2>
+  <table class="table compact">
+    <thead><tr><th>Document</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for i in t.checklist %}
+      <tr><td>{{ i.label }}</td>
+        <td><span class="badge badge-{{ {'pass': 'settled', 'fail': 'failed', 'missing': 'returned'}.get(i.status, 'pending') }}">{{ 'checking' if i.status == 'awaiting review' else i.status }}</span></td>
+        <td class="muted small">{% if i.source != 'upload' %}{{ i.note }}{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% if t.can_upload %}
+  <form class="upload-form inline" data-api="/api/claims/{{ t.id }}/documents">
+    <select name="doc_type">{% for k, v in t.upload_types.items() %}<option value="{{ k }}">{{ v.label }}</option>{% endfor %}</select>
+    <input type="file" name="file" required accept="image/*,video/*,application/pdf">
+    <button class="btn" type="submit">Upload</button>
+  </form>
+  <p class="muted small">Photos and videos up to 18 MB. Each upload is checked automatically, then by our team.</p>
+  {% endif %}
+  {% if t.documents %}
+  <h3>Uploaded</h3>
+  <ul class="tight">{% for d in t.documents %}<li>{{ d.label }}: {{ d.filename }} <span class="muted small">({{ d.verdict }})</span></li>{% endfor %}</ul>
+  {% endif %}
+</section>
+
+{% if t.payments %}
+<section class="panel">
+  <h2>Payments</h2>
+  <ul class="tight">{% for p in t.payments %}<li>{{ p.amount|inr }} to {{ p.payee_name }}: {{ p.status }}{% if p.txn_ref %} (ref {{ p.txn_ref }}){% endif %}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if t.messages %}
+<section class="panel">
+  <h2>Messages</h2>
+  {% for m in t.messages %}<div class="message"><strong>{{ m.subject }}</strong> <span class="muted small">{{ m.sent_at[:16].replace('T', ' ') }}</span><p>{{ m.body }}</p></div>{% endfor %}
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

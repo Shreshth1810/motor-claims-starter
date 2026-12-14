@@ -91,7 +91,37 @@ Update this section at the end of every milestone or case.
   mock adapters (PAS, CMS, IIB, bank), AI layer (Gemini and mock providers, five tasks, draft prompts), the UI
   shell with role picker, per-role nav, workspace skeleton, dashboard placeholder and mock console; 132 unit
   tests passing offline.
-- Next: Case 1 (the happy path), Milestone 1.
+- Case 1 (the happy path): **done** (14 Dec 2026). FNOL chat with photo upload and a confirmed summary, auto
+  verification against PAS, registration (CMS number, duplicates, in-force check), evidence with AI document
+  checks and a DL validity rule, the garage's itemised estimate, triage (rules score and route, AI explains),
+  digital review (AI parts list, ops accepts or corrects), Gate 1 scope with depreciation, 18% GST and deductible,
+  repair and invoice match, Gate 2 within the handler's authority, maker-checker payment through the mock bank,
+  reconciliation, closure (settlement notice, CMS closed, NCB reset). Screens: customer report/my claims/tracker,
+  garage jobs, finance payment queue and reconciliation, the claim workspace tabs and action bar. 168 tests
+  passing offline, including `tests/cases/test_case_01_happy_path.py` (it also renders every role's screens at
+  every stage).
+- Next: Case 2.
+
+Decisions taken in Case 1 (approved with the Case 1 plan):
+- The garage submits its itemised estimate during Evidence (the checklist's "estimate" item); triage routes on it.
+- Checklist items say how they are satisfied (`satisfied_by` in rules.yaml: FNOL, PAS, DL upload, garage estimate);
+  repair bills are required only at assessment. Who uploads what, and when, is `document_uploads` in rules.yaml.
+- GST 18% (`assessment.gst_rate`, a sample value) on parts and labour; depreciation and GST on it are the
+  customer's share, with the deductible.
+- Mock AI answers can vary by input (`mock_outputs/<task>/<variant>.json`) and carry date placeholders, so canned
+  dates stay current. Every AI call is told the current IST date and time.
+- Payments have their own small flow (`payment_flow` in flow.yaml: prepared → verified → authorised → issued →
+  bank outcome); a claim moves to Settled when all its payments are reconciled. Who may decide which AI task is
+  `ai_decision_roles` in flow.yaml. Damage analysis and the intake chat are decided through their own screens.
+- SLA due times are stamped on the claim at every status change. New mock table `channel_messages` (mock
+  WhatsApp/SMS/email), shown on the mock console and the customer tracker.
+- Synthetic policy wording clauses (`config/policy_wording.yaml`) feed the admissibility summary.
+- `scripts/make_samples.py` draws SPECIMEN RC and DL images into `data/samples/case01/`.
+
+Open after Case 1:
+- Live Gemini still not run (no key). The Gemini AI test waits for KPMG to confirm sample images may be sent.
+- Damage photos and a short walkaround video (under 18 MB) for the demo are to be supplied by the user.
+- Fraud signals not computed yet: those needing data later cases bring (see the note in rules.yaml).
 
 Decisions taken in Milestone 0 where the plan was unclear (approved with the M0 plan):
 - Repair in progress → Assessed is made by claims ops once the invoice is matched to scope; "invoice

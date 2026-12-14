@@ -1,0 +1,34 @@
+# Synthetic policy wording for the Private Car Package Policy, used to ground the admissibility summary.
+# Short paraphrases written for the POC; not any insurer's actual wording.
+product: Private Car Package Policy
+clauses:
+  - id: SCH-PERIOD
+    title: Schedule - period of insurance
+    text: Cover applies only to loss or damage occurring between the start and end dates shown in the schedule.
+  - id: SEC1-OD
+    title: Section I - loss of or damage to the vehicle
+    text: >-
+      The insurer will indemnify the insured against loss of or damage to the insured vehicle and its accessories
+      caused by accidental external means, fire, theft, flood and the other perils listed.
+  - id: SEC1-DEP
+    title: Section I - depreciation on parts replaced
+    text: >-
+      In a partial loss, depreciation is deducted on parts replaced at the rates in the schedule: 50% on rubber,
+      nylon, plastic, tyres, tubes, batteries and airbags; 30% on fibreglass; nil on glass; metal parts by vehicle
+      age. Labour is paid in full. Zero-depreciation cover, where bought, waives these deductions.
+  - id: SEC1-DED
+    title: Section I - compulsory deductible
+    text: >-
+      Each claim under Section I bears a compulsory deductible of Rs 1,000 for private cars up to 1,500 cc and
+      Rs 2,000 above 1,500 cc, plus any voluntary deductible chosen by the insured.
+  - id: COND-NOTICE
+    title: Condition - notice of claim
+    text: >-
+      Notice must be given to the insurer immediately after an accident, and the vehicle must not be repaired
+      before the insurer has had the chance to inspect it or has authorised repair.
+  - id: EXC-DL
+    title: Exclusion - driver not licensed
+    text: No cover applies while the vehicle is driven by a person who does not hold a valid driving licence.
+  - id: EXC-DUI
+    title: Exclusion - influence of alcohol or drugs
+    text: No cover applies while the driver is under the influence of intoxicating liquor or drugs.

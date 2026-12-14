@@ -8,9 +8,9 @@ roles:
     label: Customer / claimant
     demo_user: U-CUST
     nav:
-      - {label: Report a claim, path: /page/report-claim}
-      - {label: My claims, path: /page/my-claims}
-      - {label: Claim tracker, path: /page/claim-tracker}
+      - {label: Report a claim, path: /report}
+      - {label: My claims, path: /my-claims}
+      - {label: Claim tracker, path: /tracker}
   customer_service:
     label: Customer service
     demo_user: U-CS
@@ -41,7 +41,7 @@ roles:
     demo_user: U-GARAGE
     nav:
       - {label: My work queue, path: /queue}
-      - {label: Jobs, path: /page/jobs}
+      - {label: Jobs, path: /jobs}
       - {label: Claims, path: /claims}
       - {label: Dashboard, path: /dashboard}
   siu:
@@ -65,8 +65,8 @@ roles:
     demo_user: U-FIN
     nav:
       - {label: My work queue, path: /queue}
-      - {label: Payment queue, path: /page/payment-queue}
-      - {label: Reconciliation, path: /page/reconciliation}
+      - {label: Payment queue, path: /payments}
+      - {label: Reconciliation, path: /reconciliation}
       - {label: Claims, path: /claims}
       - {label: Dashboard, path: /dashboard}
 
@@ -140,3 +140,37 @@ transitions:
   - {from: closed,             to: reopened,            roles: [customer, customer_service]}                 # grievance within 30 days
   - {from: reopened,           to: in_adjudication,     roles: [claims_ops]}                                 # reconsideration
   - {from: reopened,           to: in_review,           roles: [claims_ops]}                                 # new survey
+
+# Payment sub-statuses (plan: claim payment child map). A payment lives inside the claim; its moves are
+# checked here and written to claim_events. Maker-checker: the preparer may not verify.
+payment_flow:
+  initial: prepared
+  prepare_roles: [claims_ops]
+  reconcile_roles: [finance]
+  statuses:
+    prepared:   {label: Prepared}
+    verified:   {label: Verified}
+    authorised: {label: Authorised}
+    issued:     {label: Issued}
+    settled:    {label: Settled}
+    pending:    {label: Pending at bank}
+    failed:     {label: Failed}
+    returned:   {label: Returned}
+  transitions:
+    - {from: prepared,   to: verified,   roles: [finance]}
+    - {from: verified,   to: authorised, roles: [finance]}
+    - {from: authorised, to: issued,     roles: [finance]}
+    - {from: issued,     to: settled,    roles: [system]}     # bank outcome
+    - {from: issued,     to: pending,    roles: [system]}
+    - {from: issued,     to: failed,     roles: [system]}
+    - {from: issued,     to: returned,   roles: [system]}
+    - {from: pending,    to: settled,    roles: [system]}
+  # Exceptions queue, re-verification and retry are Case 10.
+
+# Who may accept or override each AI task's result (AI recommends, humans decide).
+ai_decision_roles:
+  intake_chat: [customer]                  # the customer confirms the FNOL summary
+  check_document: [claims_ops]
+  analyse_damage: [claims_ops]
+  score_risk: [claims_ops]
+  summarise_admissibility: [claims_ops]

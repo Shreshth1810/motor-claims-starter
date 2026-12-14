@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>Report a claim</h1>
+  <p class="muted">Tell us what happened, in English or Hindi. Your policy {{ policy.policy_no }} covers {{ policy.vehicle.make }} {{ policy.vehicle.model }} {{ policy.vehicle_no_display }}.</p>
+</div>
+<div class="report" id="report" data-policy-vehicle="{{ policy.vehicle_no_display }}">
+  <section class="panel chat-panel">
+    <div class="chat-log" id="chat-log">
+      <div class="msg msg-assistant">Hello {{ user.name.split(' ')[0] }}. I'm sorry you've had trouble. What happened, and when and where did it happen? You can attach photos of the damage.</div>
+    </div>
+    <form class="chat-input" id="chat-form">
+      <label class="attach" title="Attach photos or a video">
+        <input type="file" id="chat-file" accept="image/*,video/*" multiple hidden>
+        <span>+ Photo</span>
+      </label>
+      <input type="text" id="chat-text" placeholder="Type your message" autocomplete="off" required>
+      <button class="btn" type="submit" id="chat-send">Send</button>
+    </form>
+    <div class="muted small" id="chat-attached"></div>
+  </section>
+
+  <section class="panel summary-panel">
+    <h2>Your report</h2>
+    <p class="muted small">Filled in by the assistant from the chat. Check it and correct anything that is wrong.</p>
+    <form id="confirm-form">
+      <label>Date of loss<input type="date" name="loss_date" required></label>
+      <label>Time<input type="time" name="loss_time" required></label>
+      <label>Place<input type="text" name="location" required></label>
+      <label>What happened<textarea name="description" rows="3" required></textarea></label>
+      <label>Vehicle number<input type="text" name="vehicle_no" required></label>
+      <label>Who was driving<input type="text" name="driver_name" required></label>
+      <div class="checks">
+        <label><input type="checkbox" name="driver_is_owner" checked> Driver is the owner</label>
+        <label><input type="checkbox" name="injuries"> Anyone injured</label>
+        <label><input type="checkbox" name="third_party_involved"> Another vehicle, person or property involved</label>
+        <label><input type="checkbox" name="police_informed"> Police informed</label>
+      </div>
+      <label>Garage for the repair
+        <select name="garage_id" required>
+          {% for g in garages %}<option value="{{ g.id }}">{{ g.name }}, {{ g.city }} (network, cashless)</option>{% endfor %}
+        </select></label>
+      <div class="suggest" id="suggested-type"></div>
+      <button class="btn" type="submit" id="confirm-btn" disabled>Confirm and report claim</button>
+      <div class="muted small" id="confirm-msg">The button turns on once the assistant has the key facts.</div>
+    </form>
+  </section>
+</div>
+{% endblock %}

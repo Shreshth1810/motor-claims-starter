@@ -31,16 +31,19 @@ def _coerce(model: type[BaseModel], value) -> BaseModel:
 
 
 def _run(task: str, inp: BaseModel, claim_id: str | None, provider: LLMProvider | None,
-         extra_output: dict | None = None) -> dict:
+         extra_output: dict | None = None, variant: str | None = None) -> dict:
     spec = TASKS[task]
     provider = provider or get_provider()
     files = getattr(inp, "files", []) or []
     payload = inp.model_dump(exclude={"files"})
-    parts = [Part.of_text("Task input (JSON):\n" + json.dumps(payload, ensure_ascii=False, indent=2))]
+    parts = [
+        Part.of_text(f"Current date and time (IST): {timeutil.now():%Y-%m-%d %H:%M}"),
+        Part.of_text("Task input (JSON):\n" + json.dumps(payload, ensure_ascii=False, indent=2)),
+    ]
     for f in files:
         parts.append(Part.of_text(f"Attached file: {f.ref or Path(f.path).name} ({f.mime_type})"))
         parts.append(Part.of_file(f.path, f.mime_type))
-    output = provider.generate_json(task, load_prompt(task), parts, spec["output"])
+    output = provider.generate_json(task, load_prompt(task), parts, spec["output"], variant=variant)
     output = spec["output"].model_validate(output).model_dump()
     if extra_output:
         output.update(extra_output)
@@ -63,13 +66,16 @@ def _run(task: str, inp: BaseModel, claim_id: str | None, provider: LLMProvider 
 def intake_chat(inp: IntakeChatInput | dict, claim_id: str | None = None,
                 provider: LLMProvider | None = None) -> dict:
     """FNOL chat turn: next reply, extracted fields and a suggested claim type."""
-    return _run("intake_chat", _coerce(IntakeChatInput, inp), claim_id, provider)
+    inp = _coerce(IntakeChatInput, inp)
+    customer_turns = sum(1 for t in inp.turns if t.speaker == "customer")
+    return _run("intake_chat", inp, claim_id, provider, variant="turn1" if customer_turns <= 1 else "complete")
 
 
 def check_document(inp: CheckDocumentInput | dict, claim_id: str | None = None,
                    provider: LLMProvider | None = None) -> dict:
     """Document check: type, readability, quality and fields matched against the policy."""
-    return _run("check_document", _coerce(CheckDocumentInput, inp), claim_id, provider)
+    inp = _coerce(CheckDocumentInput, inp)
+    return _run("check_document", inp, claim_id, provider, variant=inp.expected_doc_type)
 
 
 def analyse_damage(inp: AnalyseDamageInput | dict, claim_id: str | None = None,

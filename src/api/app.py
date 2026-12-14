@@ -5,14 +5,20 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from src.api.deps import current_role, demo_user, format_inr, home_path, role_can_open
+from src.api import views
+from src.api.deps import actor_for, current_role, demo_user, format_inr, home_path, role_can_open
 from src.api.routers import claims, mock, session
-from src.adapters import get_bank
+from src.adapters import AdapterError, get_bank, get_pas
+from src.ai.provider import ProviderError
 from src.core import store, timeutil
+from src.core.rules import RulesError
+from src.core.workflow import RoleNotAllowed, WorkflowError
+from src.services import customer, payment
+from src.services.common import ServiceError, can_view
 from src.core.config import raw_yaml_text, settings
 from src.core.workflow import get_workflow
 
@@ -32,6 +38,31 @@ app = FastAPI(title="Motor Claims POC", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=UI_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=UI_DIR / "templates")
 templates.env.filters["inr"] = format_inr
+
+@app.exception_handler(ServiceError)
+async def _service_error(request: Request, exc: ServiceError):
+    return JSONResponse({"detail": str(exc)}, status_code=exc.status)
+
+
+@app.exception_handler(WorkflowError)
+async def _workflow_error(request: Request, exc: WorkflowError):
+    return JSONResponse({"detail": str(exc)}, status_code=403 if isinstance(exc, RoleNotAllowed) else 409)
+
+
+@app.exception_handler(AdapterError)
+async def _adapter_error(request: Request, exc: AdapterError):
+    return JSONResponse({"detail": str(exc)}, status_code=400)
+
+
+@app.exception_handler(RulesError)
+async def _rules_error(request: Request, exc: RulesError):
+    return JSONResponse({"detail": str(exc)}, status_code=400)
+
+
+@app.exception_handler(ProviderError)
+async def _provider_error(request: Request, exc: ProviderError):
+    return JSONResponse({"detail": f"AI provider: {exc}"}, status_code=502)
+
 
 app.include_router(session.router)
 app.include_router(claims.router)
@@ -75,9 +106,10 @@ def queue(request: Request):
     if (denied := _guard(request)):
         return denied
     wf = get_workflow()
-    role = current_role(request)
-    owned = wf.statuses_owned_by(role)
-    return _page(request, "queue.html", title="My work queue", claims=store.list_claims(owned),
+    actor = actor_for(request)
+    owned = wf.statuses_owned_by(actor.role)
+    rows = [{**c, "status_label": wf.label(c["status"])} for c in store.list_claims(owned) if can_view(actor, c)]
+    return _page(request, "queue.html", title="My work queue", claims=rows,
                  owned_statuses=[_status_view(wf, s) for s in owned])
 
 
@@ -86,7 +118,8 @@ def claims_list(request: Request):
     if (denied := _guard(request)):
         return denied
     wf = get_workflow()
-    rows = [{**c, "status_label": wf.label(c["status"])} for c in store.list_claims()]
+    actor = actor_for(request)
+    rows = [{**c, "status_label": wf.label(c["status"])} for c in store.list_claims() if can_view(actor, c)]
     return _page(request, "claims.html", title="Claims", claims=rows)
 
 
@@ -95,23 +128,92 @@ def workspace(claim_id: str, request: Request):
     if (denied := _guard(request)):
         return denied
     wf = get_workflow()
-    role = current_role(request)
+    actor = actor_for(request)
     if claim_id == "preview":
         claim = {"id": "preview", "claim_no": None, "status": "intimated", "stage": "Intake",
                  "claim_type": None, "owner": None, "risk_band": None, "preview": True}
-        events, ai_results = [], []
+        ctx = {"events": [], "ai_results": [], "actions": [], "current_ai": None}
     else:
         claim = store.get_claim(claim_id)
         if claim is None:
             return _page(request, "forbidden.html", status_code=404, title="Claim not found")
-        events, ai_results = store.list_events(claim_id), store.list_ai_results(claim_id)
+        if not can_view(actor, claim):
+            return _page(request, "forbidden.html", status_code=403, title="Not available for this role")
+        ctx = views.workspace(claim, actor) if claim.get("vehicle") else {
+            "events": store.list_events(claim_id), "ai_results": store.list_ai_results(claim_id),
+            "actions": [], "current_ai": None}
     current = wf.stage_index(claim["status"])
     stages = [{"name": s, "state": "done" if i < current else "current" if i == current else "todo"}
               for i, s in enumerate(wf.stages)]
-    actions = [_status_view(wf, s) for s in wf.allowed_targets(claim["status"], role)]
+    sla = claim.get("sla") or {}
     return _page(request, "workspace.html", title=claim.get("claim_no") or claim["id"], claim=claim,
-                 status_label=wf.label(claim["status"]), sla_hours=wf.status(claim["status"]).get("sla_hours"),
-                 stages=stages, tabs=TABS, actions=actions, events=events, ai_results=ai_results)
+                 status_label=wf.label(claim["status"]), sla=sla,
+                 sla_hours=wf.status(claim["status"]).get("sla_hours"), stages=stages, tabs=TABS,
+                 next_transitions=[_status_view(wf, s) for s in wf.allowed_targets(claim["status"], actor.role)],
+                 **ctx)
+
+
+# --- customer ------------------------------------------------------------------------------------
+
+@app.get("/report", response_class=HTMLResponse, include_in_schema=False)
+def report(request: Request):
+    if (denied := _guard(request)):
+        return denied
+    actor = actor_for(request)
+    policy = get_pas().find_policy(policy_no=actor.linked["policy_no"])
+    garages = [g for g in store.list_rows("garages") if g["network"]]
+    garages.sort(key=lambda g: g["city"] != policy["city"])
+    return _page(request, "report.html", title="Report a claim", policy=policy, garages=garages)
+
+
+@app.get("/my-claims", response_class=HTMLResponse, include_in_schema=False)
+def my_claims_page(request: Request):
+    if (denied := _guard(request)):
+        return denied
+    return _page(request, "my_claims.html", title="My claims", claims=customer.my_claims(actor_for(request)))
+
+
+@app.get("/tracker", response_class=HTMLResponse, include_in_schema=False)
+def tracker_page(request: Request, claim: str | None = None):
+    if (denied := _guard(request)):
+        return denied
+    actor = actor_for(request)
+    mine = customer.my_claims(actor)
+    claim_id = claim or (mine[0]["id"] if mine else None)
+    data = customer.tracker(actor, claim_id) if claim_id else None
+    return _page(request, "tracker.html", title="Claim tracker", t=data, mine=mine)
+
+
+# --- garage and finance --------------------------------------------------------------------------
+
+@app.get("/jobs", response_class=HTMLResponse, include_in_schema=False)
+def jobs(request: Request):
+    if (denied := _guard(request)):
+        return denied
+    return _page(request, "jobs.html", title="Jobs", jobs=views.garage_jobs(actor_for(request)))
+
+
+@app.get("/payments", response_class=HTMLResponse, include_in_schema=False)
+def payments_page(request: Request):
+    if (denied := _guard(request)):
+        return denied
+    rows = [{**p, "actions": views.payment_actions(p["claim_id"], p)}
+            for p in payment.finance_queue() if p["claim_status"] == "payment_in_progress"]
+    return _page(request, "payments.html", title="Payment queue", rows=rows, recon=False)
+
+
+@app.get("/reconciliation", response_class=HTMLResponse, include_in_schema=False)
+def reconciliation_page(request: Request):
+    if (denied := _guard(request)):
+        return denied
+    bank = get_bank()
+    rows = []
+    for p in payment.finance_queue():
+        if p.get("txn_ref"):
+            rec = bank.get_payment(p["txn_ref"])
+            rows.append({**p, "bank": rec, "actions": views.payment_actions(p["claim_id"], p)
+                         if p["claim_status"] == "payment_in_progress" else []})
+    return _page(request, "payments.html", title="Reconciliation", rows=rows, recon=True)
 
 
 @app.get("/dashboard", response_class=HTMLResponse, include_in_schema=False)
@@ -146,6 +248,7 @@ def mock_console(request: Request):
         payments=store.list_rows("payments_bank"), garages=store.list_rows("garages"),
         surveyors=store.list_rows("surveyors"), parts=store.list_rows("parts_catalogue"),
         users=store.list_rows("users"), bank_next=get_bank().next_outcome(), outcomes=get_bank().OUTCOMES,
+        messages=store.list_rows("channel_messages"),
         today=timeutil.today().isoformat(),
     )
 

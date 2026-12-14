@@ -139,3 +139,46 @@ details summary { cursor: pointer; }
   .cards { grid-template-columns: repeat(2, 1fr); }
   .stepper { grid-template-columns: repeat(5, 1fr); row-gap: 1rem; }
 }
+
+/* --- Case 1: claim screens --------------------------------------------------------------------- */
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+dl.facts dt { color: var(--muted); }
+dl.facts dd { margin: 0; }
+.score { font-size: 28px; font-weight: 600; }
+.btn-sm { padding: 3px 9px; font-size: 12px; }
+.tight { margin: 4px 0; padding-left: 18px; }
+.tight li { margin: 2px 0; }
+.decision { padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: var(--radius); margin: 8px 0; }
+.payment { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin: 8px 0; }
+.history { font-size: 12px; color: var(--muted); }
+.row-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+.est-total { margin-left: auto; font-weight: 600; }
+.right, .num { text-align: right; }
+.calc td { padding: 3px 8px; }
+.calc strong, .calc .total td { font-weight: 600; }
+.calc .ok { color: var(--ok); }
+.action-msg { margin-left: 8px; color: var(--ok); }
+.action-msg.error { color: var(--bad); }
+form.inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+.table input, .table select { width: 100%; padding: 3px 6px; font: inherit; }
+.table input.qty { width: 80px; }
+
+/* Customer: report and tracker */
+.report { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .report { grid-template-columns: 1fr; } }
+.chat-log { height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px; }
+.msg { max-width: 80%; padding: 8px 12px; border-radius: 12px; white-space: pre-wrap; }
+.msg-assistant { background: var(--accent-soft); align-self: flex-start; }
+.msg-customer { background: var(--navy-2); color: #fff; align-self: flex-end; }
+.chat-input { display: flex; gap: 8px; margin-top: 10px; }
+.chat-input input[type=text] { flex: 1; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); font: inherit; }
+.attach { display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; color: var(--accent); }
+.summary-panel label { display: block; margin: 8px 0; color: var(--muted); font-size: 12px; }
+.summary-panel input[type=text], .summary-panel input[type=date], .summary-panel input[type=time],
+.summary-panel textarea, .summary-panel select { display: block; width: 100%; margin-top: 3px; padding: 6px 8px; font: inherit; color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--radius); }
+.summary-panel .checks label { display: flex; gap: 6px; align-items: center; color: var(--ink); font-size: 13px; margin: 4px 0; }
+.suggest { margin: 10px 0; font-weight: 600; color: var(--navy); }
+.message { border-top: 1px solid var(--line); padding: 8px 0; }
+.message p { margin: 4px 0 0; }

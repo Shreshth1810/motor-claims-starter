@@ -1,24 +1,24 @@
 {
-  "reply": "Thank you, Mr Mehta. I'm sorry to hear about the accident. Is anyone hurt, and was any other vehicle or person involved?",
+  "reply": "Thank you. I have everything I need. Please check the summary on the right and confirm it to report your claim.",
   "language": "en",
   "extracted": {
-    "loss_date": "2026-12-12",
-    "loss_time": "18:40",
-    "location": "Andheri-Kurla Road, Mumbai",
-    "description": "Rear-ended at a signal; front bumper and grille damaged after hitting the car ahead",
+    "loss_date": "{{loss_date}}",
+    "loss_time": "{{loss_time}}",
+    "location": "Western Express Highway, Andheri East, Mumbai",
+    "description": "Swerved to avoid a two-wheeler and hit the road divider; front bumper and grille broken, bonnet dented",
     "vehicle_no": "MH 02 DN 4521",
     "driver_name": "Rohan Mehta",
     "driver_is_owner": true,
-    "injuries": null,
-    "third_party_involved": null,
+    "injuries": false,
+    "third_party_involved": false,
     "police_informed": false
   },
   "suggested_claim_type": "od",
-  "missing_fields": ["injuries", "third_party_involved"],
-  "complete": false,
-  "confidence": 0.86,
+  "missing_fields": [],
+  "complete": true,
+  "confidence": 0.9,
   "reasons": [
-    "Damage is to the insured car only, from a collision: own damage",
-    "Date, place, vehicle number and driver were stated clearly"
+    "Single-vehicle accident with damage to the insured car only: own damage",
+    "No injuries and no third party involved"
   ]
 }

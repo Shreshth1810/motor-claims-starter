@@ -7,12 +7,15 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from datetime import timedelta
 from pathlib import Path
 
 from pydantic import BaseModel
 
+from src.core import timeutil
 from src.core.config import llm_config, load_env
 
 MOCK_DIR = Path(__file__).resolve().parent / "mock_outputs"
@@ -46,12 +49,30 @@ class LLMProvider(ABC):
     model: str
 
     @abstractmethod
-    def generate_json(self, task: str, system_prompt: str, parts: list[Part], schema: type[BaseModel]) -> dict:
-        """Return a dict matching `schema`."""
+    def generate_json(self, task: str, system_prompt: str, parts: list[Part], schema: type[BaseModel],
+                      variant: str | None = None) -> dict:
+        """Return a dict matching `schema`. `variant` only steers the mock provider's canned answers."""
 
     @abstractmethod
     def generate_text(self, prompt: str) -> str:
         """Plain text reply (used by the connectivity check)."""
+
+
+_PLACEHOLDER = re.compile(r"\{\{(loss_date|loss_time|date([+-]\d+))\}\}")
+
+
+def fill_placeholders(text: str) -> str:
+    """{{loss_date}} / {{loss_time}}: two hours before now. {{date+N}} / {{date-N}}: today plus or minus N days."""
+    now = timeutil.now()
+    loss = now - timedelta(hours=2)
+
+    def repl(m: re.Match) -> str:
+        if m.group(1) == "loss_date":
+            return loss.date().isoformat()
+        if m.group(1) == "loss_time":
+            return loss.strftime("%H:%M")
+        return (now.date() + timedelta(days=int(m.group(2)))).isoformat()
+    return _PLACEHOLDER.sub(repl, text)
 
 
 class MockProvider(LLMProvider):
@@ -60,11 +81,14 @@ class MockProvider(LLMProvider):
     def __init__(self, model: str = "mock-canned-v1"):
         self.model = model
 
-    def generate_json(self, task, system_prompt, parts, schema) -> dict:
-        path = MOCK_DIR / f"{task}.json"
-        if not path.exists():
-            raise ProviderError(f"No canned output for task {task!r} ({path.name})")
-        data = json.loads(path.read_text(encoding="utf-8"))
+    def generate_json(self, task, system_prompt, parts, schema, variant=None) -> dict:
+        """Canned answer from mock_outputs/<task>/<variant>.json, else mock_outputs/<task>.json.
+        Date placeholders are filled relative to now, so canned answers never go stale."""
+        candidates = ([MOCK_DIR / task / f"{variant}.json"] if variant else []) + [MOCK_DIR / f"{task}.json"]
+        path = next((p for p in candidates if p.exists()), None)
+        if path is None:
+            raise ProviderError(f"No canned output for task {task!r}")
+        data = json.loads(fill_placeholders(path.read_text(encoding="utf-8")))
         return schema.model_validate(data).model_dump()
 
     def generate_text(self, prompt: str) -> str:
@@ -116,7 +140,7 @@ class GeminiProvider(LLMProvider):
                 out.append(types.Part.from_text(text=p.text or ""))
         return out
 
-    def generate_json(self, task, system_prompt, parts, schema) -> dict:
+    def generate_json(self, task, system_prompt, parts, schema, variant=None) -> dict:
         from google.genai import types
         config = types.GenerateContentConfig(
             system_instruction=system_prompt,

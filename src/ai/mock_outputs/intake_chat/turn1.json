@@ -1,0 +1,24 @@
+{
+  "reply": "I'm sorry to hear that, Mr Mehta. Is anyone hurt, and was any other vehicle, person or property involved?",
+  "language": "en",
+  "extracted": {
+    "loss_date": "{{loss_date}}",
+    "loss_time": "{{loss_time}}",
+    "location": "Western Express Highway, Andheri East, Mumbai",
+    "description": "Swerved to avoid a two-wheeler and hit the road divider; front bumper and grille broken, bonnet dented",
+    "vehicle_no": "MH 02 DN 4521",
+    "driver_name": "Rohan Mehta",
+    "driver_is_owner": true,
+    "injuries": null,
+    "third_party_involved": null,
+    "police_informed": null
+  },
+  "suggested_claim_type": "od",
+  "missing_fields": ["injuries", "third_party_involved"],
+  "complete": false,
+  "confidence": 0.82,
+  "reasons": [
+    "Damage to the insured car only, from hitting a divider: own damage",
+    "Injuries and third parties not yet confirmed"
+  ]
+}

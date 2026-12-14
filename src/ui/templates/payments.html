@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ title }}</h1>
+  <p class="muted">{% if recon %}Issued payments against the bank's records.{% else %}Payments waiting for finance: verify, authorise within your limit ({{ user.authority_limit|inr }}), issue.{% endif %}</p>
+</div>
+<section class="panel">
+  {% if rows %}
+  <table class="table">
+    <thead><tr><th>Payment</th><th>Claim</th><th>Payee</th><th class="num">Amount</th><th>Status</th>
+      {% if recon %}<th>Bank record</th><th>Reconciled</th>{% else %}<th>Prepared by</th>{% endif %}<th></th></tr></thead>
+    <tbody>{% for p in rows %}
+      <tr><td>{{ p.id }}</td><td><a href="/claims/{{ p.claim_id }}">{{ p.claim_no }}</a></td><td>{{ p.payee_name }}<br><span class="muted small">{{ p.account_no }} · {{ p.ifsc }}</span></td>
+        <td class="num">{{ p.amount|inr }}</td><td><span class="badge badge-{{ 'settled' if p.status == 'settled' else 'pending' }}">{{ p.status }}</span></td>
+        {% if recon %}
+          <td>{% if p.bank %}{{ p.txn_ref }} · {{ p.bank.status }} · {{ p.bank.amount|inr }}{% else %}-{% endif %}</td>
+          <td>{% if p.reconciled %}<span class="badge badge-settled">yes</span> <span class="muted small">{{ p.reconciled_by }}</span>{% else %}no{% endif %}</td>
+        {% else %}<td>{{ p.prepared_by }}</td>{% endif %}
+        <td>{% for a in p.actions %}<button class="btn btn-sm action" type="button" data-api="{{ a.api }}" data-body='{{ a.body }}'>{{ a.label.split(' ')[0] }}</button>{% endfor %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  <span id="action-msg" class="action-msg"></span>
+  {% else %}<div class="empty"><span>Nothing here right now.</span></div>{% endif %}
+</section>
+{% endblock %}

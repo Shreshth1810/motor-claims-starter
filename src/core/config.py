@@ -88,4 +88,7 @@ def db_path() -> Path:
 
 
 def uploads_dir() -> Path:
-    return ROOT / settings()["uploads_dir"]
+    """Upload folder: CLAIMS_UPLOADS_DIR env var (tests) or settings.yaml."""
+    load_env()
+    override = os.environ.get("CLAIMS_UPLOADS_DIR")
+    return Path(override) if override else ROOT / settings()["uploads_dir"]

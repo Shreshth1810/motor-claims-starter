@@ -6,9 +6,10 @@ are given, then updates the claim and writes a claim_events row in the same data
 from __future__ import annotations
 
 import secrets
+from datetime import timedelta
 from functools import lru_cache
 
-from src.core import store
+from src.core import store, timeutil
 from src.core.config import flow_config, settings
 
 
@@ -133,6 +134,15 @@ class Workflow:
             )
         return t
 
+    def _stamp_sla(self, doc: dict, status: str) -> None:
+        """Record when the claim entered this status and when its status SLA (flow.yaml sla_hours) is due."""
+        entered = timeutil.now()
+        hours = self.status(status).get("sla_hours")
+        sla = dict(doc.get("sla") or {})
+        sla.update(status_entered_at=entered.isoformat(timespec="seconds"),
+                   status_due_at=(entered + timedelta(hours=hours)).isoformat(timespec="seconds") if hours else None)
+        doc["sla"] = sla
+
     # --- actions ---------------------------------------------------------------------------------
 
     def open_claim(self, doc: dict, actor_role: str, actor_name: str, detail: dict | None = None) -> dict:
@@ -144,6 +154,8 @@ class Workflow:
         claim_id = f"{prefix}-{secrets.token_hex(4).upper()}"
         status = self.initial_status
         stage = self.stage_of(status)
+        doc = dict(doc)
+        self._stamp_sla(doc, status)
         with store.connect() as conn:
             store._insert_claim(conn, claim_id, status, stage, doc)
             store.add_event(claim_id, "created", actor_role, actor_name, to_status=status,
@@ -161,6 +173,7 @@ class Workflow:
         self.check(from_status, to_status, actor_role, detail)
         stage = self.stage_of(to_status)
         doc = {k: v for k, v in claim.items()}
+        self._stamp_sla(doc, to_status)
         if to_status == "rejected":
             doc["rejection"] = {"reason": detail["reason"], "rule": detail["rule"], "by": actor_name}
         with store.connect() as conn:

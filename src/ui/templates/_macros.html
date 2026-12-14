@@ -1,0 +1,60 @@
+{% macro calc_table(c) %}
+<table class="table compact calc">
+  <tbody>
+    <tr><td>Gross (parts, paint and labour)</td><td class="num">{{ c.gross|inr }}</td></tr>
+    <tr><td>GST {{ (c.gst_rate * 100)|round|int }}% on gross</td><td class="num">{{ c.gross_gst|inr }}</td></tr>
+    <tr class="strong"><td>Gross total</td><td class="num">{{ c.gross_total|inr }}</td></tr>
+    <tr><td>Less depreciation on parts{% if c.zero_dep %} (waived: zero-dep){% endif %}</td><td class="num">-{{ c.depreciation|inr }}</td></tr>
+    <tr><td>Less GST on depreciation</td><td class="num">-{{ c.gst_on_depreciation|inr }}</td></tr>
+    <tr><td>Less compulsory deductible</td><td class="num">-{{ c.standard_deductible|inr }}</td></tr>
+    {% if c.voluntary_deductible %}<tr><td>Less voluntary deductible</td><td class="num">-{{ c.voluntary_deductible|inr }}</td></tr>{% endif %}
+    <tr class="strong ok"><td>Insurer share</td><td class="num">{{ c.insurer_share|inr }}</td></tr>
+    <tr class="strong"><td>Customer share</td><td class="num">{{ c.customer_share|inr }}</td></tr>
+  </tbody>
+</table>
+<p class="muted small">Computed by the rules engine (rules.yaml). Vehicle age {{ c.vehicle_age_months }} months.</p>
+{% endmacro %}
+
+{% macro lines_table(lines, with_dep=False) %}
+<table class="table compact">
+  <thead><tr><th>Line</th><th>Item</th><th>Type</th><th class="num">Qty / h</th><th class="num">Rate</th><th class="num">Amount</th>
+    {% if with_dep %}<th class="num">Dep.</th><th class="num">Net</th>{% endif %}</tr></thead>
+  <tbody>{% for l in lines %}
+    <tr><td>{{ l.line_id }}</td><td>{{ l.description }}</td><td>{{ l.kind.replace('_', ' ') }}{% if l.material and l.kind != 'labour' %} <span class="muted">({{ l.material.replace('_', ' ') }})</span>{% endif %}</td>
+        <td class="num">{{ l.qty|round(1) }}</td><td class="num">{{ l.rate|inr }}</td><td class="num">{{ l.amount|inr }}</td>
+        {% if with_dep %}<td class="num">{{ l.depreciation_pct }}%</td><td class="num">{{ l.net|inr }}</td>{% endif %}</tr>{% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
+{% macro ai_card(r, show_buttons=True) %}
+<div class="ai-card {% if r.decision %}decided{% endif %}">
+  <div class="ai-head"><strong>{{ r.task.replace('_', ' ') }}</strong>
+    <span class="conf">{{ (r.confidence * 100)|round|int }}%</span></div>
+  {% set o = r.output %}
+  {% if r.task == 'check_document' %}
+    <div>Verdict: <span class="badge badge-{{ 'settled' if o.verdict == 'pass' else 'failed' }}">{{ o.verdict }}</span>
+      <span class="muted small">read as {{ o.detected_doc_type }}</span></div>
+  {% elif r.task == 'analyse_damage' %}
+    <ul class="tight">{% for p in o.damaged_parts %}<li>{{ p.part }} <span class="muted">({{ p.location }})</span>: {{ p.severity }}, <strong>{{ p.action }}</strong></li>{% endfor %}</ul>
+  {% elif r.task == 'score_risk' %}
+    <div>Rules engine score <strong>{{ o.score }}</strong> ({{ o.band }}).</div><p class="small">{{ o.summary }}</p>
+  {% elif r.task == 'summarise_admissibility' %}
+    <div>Recommendation: <strong>{{ o.recommendation.replace('_', ' ') }}</strong></div><p class="small">{{ o.summary }}</p>
+  {% elif r.task == 'intake_chat' %}
+    <div>Suggested type: <strong>{{ o.suggested_claim_type }}</strong></div>
+  {% endif %}
+  <ul class="tight small">{% for reason in r.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+  <div class="muted small">{{ r.model }} · {{ r.id }}</div>
+  {% if r.decision %}
+    <div class="decision decision-{{ r.decision }}">{{ r.decision }} by {{ r.decided_by }}{% if r.decision_note %}: {{ r.decision_note }}{% endif %}</div>
+  {% elif show_buttons and r.can_decide %}
+    <div class="ai-actions">
+      <button class="btn ai-decide" data-result="{{ r.id }}" data-task="{{ r.task }}" data-decision="accepted">Accept</button>
+      <button class="btn btn-ghost ai-decide" data-result="{{ r.id }}" data-task="{{ r.task }}" data-decision="overridden">Override</button>
+    </div>
+  {% elif not r.decision %}
+    <div class="muted small">Awaiting a decision{% if r.task == 'analyse_damage' %} (via the parts list in the Survey tab){% endif %}.</div>
+  {% endif %}
+</div>
+{% endmacro %}

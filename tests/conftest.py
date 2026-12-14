@@ -10,6 +10,7 @@ from src.core import store
 @pytest.fixture(autouse=True)
 def db(tmp_path, monkeypatch):
     monkeypatch.setenv("CLAIMS_DB_PATH", str(tmp_path / "test.db"))
+    monkeypatch.setenv("CLAIMS_UPLOADS_DIR", str(tmp_path / "uploads"))
     monkeypatch.setenv("LLM_PROVIDER", "mock")
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     store.init_db()

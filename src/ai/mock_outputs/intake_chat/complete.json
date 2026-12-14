@@ -1,0 +1,24 @@
+{
+  "reply": "Thank you. I have everything I need. Please check the summary on the right and confirm it to report your claim.",
+  "language": "en",
+  "extracted": {
+    "loss_date": "{{loss_date}}",
+    "loss_time": "{{loss_time}}",
+    "location": "Western Express Highway, Andheri East, Mumbai",
+    "description": "Swerved to avoid a two-wheeler and hit the road divider; front bumper and grille broken, bonnet dented",
+    "vehicle_no": "MH 02 DN 4521",
+    "driver_name": "Rohan Mehta",
+    "driver_is_owner": true,
+    "injuries": false,
+    "third_party_involved": false,
+    "police_informed": false
+  },
+  "suggested_claim_type": "od",
+  "missing_fields": [],
+  "complete": true,
+  "confidence": 0.9,
+  "reasons": [
+    "Single-vehicle accident with damage to the insured car only: own damage",
+    "No injuries and no third party involved"
+  ]
+}

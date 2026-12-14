@@ -23,6 +23,14 @@ def demo_user(role: str) -> dict:
     return user or {"id": cfg["demo_user"], "name": cfg["label"], "role": role, "title": cfg["label"]}
 
 
+def actor_for(request: Request):
+    """The acting person: the role from the role picker and that role's demo user."""
+    from src.services.common import Actor
+    role = current_role(request)
+    user = demo_user(role)
+    return Actor(role=role, name=user["name"], user=user)
+
+
 def home_path(role: str) -> str:
     return get_workflow().roles[role]["nav"][0]["path"]
 
@@ -46,9 +54,11 @@ def format_inr(value) -> str:
     """Indian digit grouping: 1250000 -> 'Rs 12,50,000'."""
     if value is None or value == "":
         return "-"
-    amount = round(float(value))
-    sign = "-" if amount < 0 else ""
-    digits = str(abs(amount))
+    exact = round(float(value), 2)
+    paise = round(abs(exact) * 100) % 100
+    amount = int(abs(exact))
+    sign = "-" if exact < 0 else ""
+    digits = str(amount)
     if len(digits) > 3:
         head, tail = digits[:-3], digits[-3:]
         groups = []
@@ -58,4 +68,4 @@ def format_inr(value) -> str:
         if head:
             groups.insert(0, head)
         digits = ",".join(groups) + "," + tail
-    return f"{sign}₹{digits}"
+    return f"{sign}₹{digits}" + (f".{paise:02d}" if paise else "")

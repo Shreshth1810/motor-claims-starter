@@ -1,0 +1,19 @@
+{
+  "detected_doc_type": "damage_photo",
+  "matches_expected_type": true,
+  "readable": true,
+  "quality_issues": [],
+  "extracted_fields": [
+    {"name": "visible_registration_no", "value": "MH02DN4521"},
+    {"name": "damage_area", "value": "front"}
+  ],
+  "field_checks": [
+    {"field": "registration_no", "expected": "MH 02 DN 4521", "found": "MH02DN4521", "match": true}
+  ],
+  "verdict": "pass",
+  "confidence": 0.88,
+  "reasons": [
+    "Clear, well-lit image of the front of the insured car",
+    "Number plate visible and matches the policy"
+  ]
+}

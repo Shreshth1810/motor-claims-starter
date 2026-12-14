@@ -30,6 +30,7 @@ MOCK_TABLES: dict[str, list[str]] = {
     "users": ["role"],
     "cms_claims": ["claim_id"],
     "parts_catalogue": [],
+    "channel_messages": ["claim_id"],
 }
 
 CORE_SCHEMA = """

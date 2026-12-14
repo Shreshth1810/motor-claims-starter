@@ -1,0 +1,21 @@
+{
+  "detected_doc_type": "rc",
+  "matches_expected_type": true,
+  "readable": true,
+  "quality_issues": [],
+  "extracted_fields": [
+    {"name": "registration_no", "value": "MH02DN4521"},
+    {"name": "owner_name", "value": "ROHAN MEHTA"},
+    {"name": "chassis_no", "value": "MA3ZSDE1SPN452101"}
+  ],
+  "field_checks": [
+    {"field": "registration_no", "expected": "MH 02 DN 4521", "found": "MH02DN4521", "match": true},
+    {"field": "owner_name", "expected": "Rohan Mehta", "found": "ROHAN MEHTA", "match": true}
+  ],
+  "verdict": "pass",
+  "confidence": 0.93,
+  "reasons": [
+    "Document is a registration certificate as expected",
+    "Registration number and owner name match the policy"
+  ]
+}

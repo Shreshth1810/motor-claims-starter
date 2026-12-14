@@ -1,0 +1,23 @@
+{
+  "detected_doc_type": "dl",
+  "matches_expected_type": true,
+  "readable": true,
+  "quality_issues": [],
+  "extracted_fields": [
+    {"name": "name", "value": "ROHAN MEHTA"},
+    {"name": "dl_no", "value": "MH02 20190045217"},
+    {"name": "valid_from", "value": "{{date-2500}}"},
+    {"name": "valid_to", "value": "{{date+4800}}"},
+    {"name": "vehicle_classes", "value": "LMV, MCWG"}
+  ],
+  "field_checks": [
+    {"field": "name", "expected": "Rohan Mehta", "found": "ROHAN MEHTA", "match": true}
+  ],
+  "verdict": "pass",
+  "confidence": 0.91,
+  "reasons": [
+    "Document is a driving licence as expected",
+    "Holder name matches the policy holder, who was driving",
+    "LMV class covers a private car"
+  ]
+}

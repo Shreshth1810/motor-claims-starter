@@ -33,6 +33,10 @@ fraud_thresholds:                          # inputs that raise the signals above
   iib_repeat_claims_count: 2
   iib_repeat_window_months: 12
   high_estimate_idv_ratio: 0.60
+  night_start: "22:00"                     # night-time window for night_single_vehicle (sample)
+  night_end: "05:00"
+  # Signals computed from claim data from Case 1. Not yet computed (need image hashing, photo metadata or
+  # key counts): duplicate_photo, photo_mismatch (Case 11), theft_single_key (Case 13).
 
 risk_bands:                                # sample; score is capped at max_score
   max_score: 100
@@ -86,6 +90,11 @@ deductibles:                               # verified (private cars)
 total_loss:                                # verified
   repair_cost_idv_ratio: 0.75              # repair cost strictly over 75% of IDV
 
+assessment:
+  gst_rate: 0.18                           # sample, not verified: GST on parts and labour
+  # Order: depreciation per line -> GST on the depreciated parts plus labour -> minus deductibles.
+  # Customer share = depreciation + GST on it + deductibles.
+
 ncb:                                       # verified slabs
   slabs: [0, 20, 25, 35, 45, 50]
   reset_on_od_claim: true
@@ -123,17 +132,24 @@ claim_types:
   tp: Third party
   pa: Personal accident
 
-mandatory_documents:                       # by claim type; all_types applies to every claim
+# Mandatory documents by claim type; all_types applies to every claim.
+#   satisfied_by: how an item is met without an upload - fnol (the confirmed FNOL summary is the claim form),
+#                 pas (the PAS policy record), dl (an accepted DL is ID and address proof),
+#                 garage_estimate (the garage's itemised estimate). Absent = an uploaded file checked by AI.
+#   required_by:  the status gate it must be met by (default evidence = before triage).
+#   uploader:     who uploads it (default customer).
+#   ai_check:     run check_document on uploads (default true for uploaded items).
+mandatory_documents:
   all_types:
-    - {id: claim_form,    label: Claim form}
-    - {id: policy,        label: Policy copy}
+    - {id: claim_form,    label: Claim form, satisfied_by: fnol}
+    - {id: policy,        label: Policy copy, satisfied_by: pas}
     - {id: rc,            label: Registration certificate (RC)}
     - {id: dl,            label: Driver's licence (DL)}
-    - {id: id_address,    label: ID and address proof}
+    - {id: id_address,    label: ID and address proof, satisfied_by: dl}
   od:
-    - {id: damage_photos, label: Damage photos or video}
-    - {id: estimate,      label: Garage estimate}
-    - {id: repair_bills,  label: Repair bills and payment receipts, when: reimbursement}
+    - {id: damage_photos, label: Damage photos or video, multiple: true}
+    - {id: estimate,      label: Garage estimate, satisfied_by: garage_estimate, uploader: garage}
+    - {id: repair_bills,  label: Repair bills and payment receipts, when: reimbursement, required_by: assessment}
   theft:
     - {id: fir,               label: FIR}
     - {id: final_police_report, label: Final police report}
@@ -156,3 +172,16 @@ mandatory_documents:                       # by claim type; all_types applies to
     - {id: medical_report,   label: Medical or post-mortem report}
     - {id: hospital_bills,   label: Hospital bills}
     - {id: death_certificate, label: Death certificate, when: fatal}
+
+# Who may upload which document types, in which claim statuses. Types with ai_check run check_document.
+document_uploads:
+  rc:                {label: Registration certificate (RC), roles: [customer], statuses: [evidence_pending], ai_check: true, accept: "image/*,application/pdf"}
+  dl:                {label: Driver's licence (DL),        roles: [customer], statuses: [evidence_pending], ai_check: true, accept: "image/*,application/pdf"}
+  damage_photos:     {label: Damage photo or video,         roles: [customer], statuses: [evidence_pending], ai_check: true, accept: "image/*,video/*"}
+  invoice:           {label: Final invoice,                 roles: [garage],   statuses: [repair_in_progress], ai_check: false, accept: "image/*,application/pdf"}
+  job_card:          {label: Job card,                      roles: [garage],   statuses: [repair_in_progress], ai_check: false, accept: "image/*,application/pdf"}
+  completion_photos: {label: Completion photos,             roles: [garage],   statuses: [repair_in_progress], ai_check: false, accept: "image/*"}
+
+uploads:
+  max_mb: 18                               # Gemini inline request limit is about 20 MB
+  invoice_documents_required: [invoice, job_card, completion_photos]

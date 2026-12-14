@@ -5,7 +5,8 @@ can pass their own values.
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime, time, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
 from src.core.config import rules_config
 from src.core.timeutil import months_between
@@ -195,3 +196,167 @@ def mandatory_documents(claim_type: str, conditions: set[str] | None = None, rul
     conditions = conditions or set()
     docs = [*cfg["all_types"], *cfg[claim_type]]
     return [d for d in docs if "when" not in d or d["when"] in conditions]
+
+
+# --- cover, intimation, DL -----------------------------------------------------------------------
+
+def policy_in_force(loss_date: date, start_date: date, end_date: date) -> bool:
+    return start_date <= loss_date <= end_date
+
+
+def intimation_hours(loss_at: datetime, intimated_at: datetime) -> float:
+    return max((intimated_at - loss_at).total_seconds() / 3600, 0.0)
+
+
+def late_intimation(loss_at: datetime, intimated_at: datetime, rules: dict | None = None) -> bool:
+    """FNOL flag: intimation more than late_intimation_hours (24) after the loss."""
+    return intimation_hours(loss_at, intimated_at) > _r(rules)["fraud_thresholds"]["late_intimation_hours"]
+
+
+def dl_valid_on(loss_date: date, valid_to: date | None, valid_from: date | None = None) -> bool:
+    """The DL must be valid on the loss date. A missing expiry date is not valid."""
+    if valid_to is None:
+        return False
+    if valid_from is not None and loss_date < valid_from:
+        return False
+    return loss_date <= valid_to
+
+
+def is_night(at: time, rules: dict | None = None) -> bool:
+    cfg = _r(rules)["fraud_thresholds"]
+    start = time.fromisoformat(cfg["night_start"])
+    end = time.fromisoformat(cfg["night_end"])
+    return at >= start or at < end if start > end else start <= at < end
+
+
+def fraud_signals(*, claim_type: str, loss_at: datetime, intimated_at: datetime, policy_start: date,
+                  iib_claim_dates: list[date], estimate: float | None, idv: float,
+                  single_vehicle: bool, rules: dict | None = None) -> list[str]:
+    """Fraud-signal ids that fire for these claim facts. Duplicate-photo, photo-mismatch and theft-key signals
+    need data later cases add, so they are not computed here."""
+    cfg = _r(rules)["fraud_thresholds"]
+    signals = []
+    if (loss_at.date() - policy_start).days < cfg["early_loss_days"]:
+        signals.append("early_loss")
+    hours = intimation_hours(loss_at, intimated_at)
+    if hours > cfg["late_intimation_long_days"] * 24:
+        signals.append("late_intimation_7d")
+    elif hours > cfg["late_intimation_hours"]:
+        signals.append("late_intimation_1_7d")
+    window_start = loss_at.date() - timedelta(days=round(cfg["iib_repeat_window_months"] * 365 / 12))
+    recent = [d for d in iib_claim_dates if window_start <= d <= loss_at.date()]
+    if len(recent) >= cfg["iib_repeat_claims_count"]:
+        signals.append("iib_repeat_claims")
+    if estimate is not None and idv and estimate > cfg["high_estimate_idv_ratio"] * idv:
+        signals.append("high_estimate_ratio")
+    if claim_type == "od" and single_vehicle and is_night(loss_at.time(), rules):
+        signals.append("night_single_vehicle")
+    return signals
+
+
+# --- assessment ----------------------------------------------------------------------------------
+
+def money(value) -> Decimal:
+    return Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def gst_rate(rules: dict | None = None) -> Decimal:
+    return Decimal(str(_r(rules)["assessment"]["gst_rate"]))
+
+
+def estimate_totals(lines: list[dict], rules: dict | None = None) -> dict:
+    """Subtotal, GST and total of priced estimate or invoice lines (before any policy deductions)."""
+    subtotal = money(sum(Decimal(str(line["amount"])) for line in lines))
+    gst = money(subtotal * gst_rate(rules))
+    return {"subtotal": float(subtotal), "gst": float(gst), "total": float(subtotal + gst)}
+
+
+def assess_lines(lines: list[dict], *, vehicle_age_months: int, engine_cc: int, zero_dep: bool = False,
+                 voluntary_deductible: float = 0, rules: dict | None = None) -> dict:
+    """Insurer and customer shares for priced lines (kind part, paint_material or labour, with a material).
+
+    Order: depreciation per line, then GST on the depreciated parts plus labour, then deductibles.
+    Customer share = depreciation + GST on it + deductibles. Amounts are rupees to 2 decimals.
+    """
+    rate = gst_rate(rules)
+    out_lines = []
+    gross = dep_total = Decimal("0")
+    for line in lines:
+        amount = money(line["amount"])
+        material = "labour" if line["kind"] == "labour" else line["material"]
+        pct = parts_depreciation_pct(material, vehicle_age_months, zero_dep=zero_dep, rules=rules)
+        dep = money(amount * Decimal(pct) / 100)
+        gross += amount
+        dep_total += dep
+        out_lines.append({**line, "depreciation_pct": pct, "depreciation": float(dep),
+                          "net": float(amount - dep)})
+    gross_gst = money(gross * rate)
+    net_before_tax = gross - dep_total
+    gst_on_net = money(net_before_tax * rate)
+    std = Decimal(standard_deductible(engine_cc, rules))
+    vol = money(voluntary_deductible or 0)
+    deductibles = std + vol
+    insurer = max(net_before_tax + gst_on_net - deductibles, Decimal("0"))
+    total = gross + gross_gst
+    return {
+        "lines": out_lines,
+        "gross": float(gross),
+        "gst_rate": float(rate),
+        "gross_gst": float(gross_gst),
+        "gross_total": float(total),
+        "depreciation": float(dep_total),
+        "gst_on_depreciation": float(gross_gst - gst_on_net),
+        "net_before_tax": float(net_before_tax),
+        "gst_on_net": float(gst_on_net),
+        "standard_deductible": float(std),
+        "voluntary_deductible": float(vol),
+        "insurer_share": float(money(insurer)),
+        "customer_share": float(money(total - insurer)),
+        "zero_dep": zero_dep,
+        "vehicle_age_months": vehicle_age_months,
+    }
+
+
+def compare_estimate(findings: list[dict], estimate_lines: list[dict]) -> list[dict]:
+    """Line-by-line check of the estimate's part lines against the accepted damage findings.
+
+    findings: [{part_id, part, action: repair|replace}]. Returns one row per part with ok True/False and an issue.
+    """
+    by_part = {f["part_id"]: f for f in findings}
+    est_parts = {l["part_id"]: l for l in estimate_lines if l["kind"] == "part"}
+    rows = []
+    for pid, line in est_parts.items():
+        f = by_part.get(pid)
+        if f is None:
+            rows.append({"part_id": pid, "part": line["description"], "finding": None, "estimate": "replace",
+                         "ok": False, "issue": "Replaced in the estimate but not in the damage findings"})
+        elif f["action"] == "repair":
+            rows.append({"part_id": pid, "part": line["description"], "finding": "repair", "estimate": "replace",
+                         "ok": False, "issue": "Findings say repair, estimate replaces the part"})
+        else:
+            rows.append({"part_id": pid, "part": line["description"], "finding": "replace", "estimate": "replace",
+                         "ok": True, "issue": None})
+    for pid, f in by_part.items():
+        if pid in est_parts:
+            continue
+        if f["action"] == "replace":
+            rows.append({"part_id": pid, "part": f["part"], "finding": "replace", "estimate": None,
+                         "ok": False, "issue": "Findings say replace, no part line in the estimate"})
+        else:
+            rows.append({"part_id": pid, "part": f["part"], "finding": "repair", "estimate": "labour",
+                         "ok": True, "issue": None})
+    return rows
+
+
+def match_invoice(scope_lines: list[dict], invoice_lines: list[dict]) -> list[str]:
+    """Problems found matching an invoice to the approved scope (empty list = matched).
+    Lines match on line_id; an invoice line may not exceed its approved amount or be outside the scope."""
+    scope = {l["line_id"]: l for l in scope_lines}
+    issues = []
+    for line in invoice_lines:
+        approved = scope.get(line["line_id"])
+        if approved is None:
+            issues.append(f"{line['description']}: not in the approved scope")
+        elif money(line["amount"]) > money(approved["amount"]):
+            issues.append(f"{line['description']}: invoiced {line['amount']} is above the approved {approved['amount']}")
+    return issues

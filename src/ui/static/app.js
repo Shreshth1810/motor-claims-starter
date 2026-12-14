@@ -1,14 +1,56 @@
-// Shell behaviour: role picker, workspace tabs, mock console controls. Plain JavaScript, no build step.
+// Shell and claim screens: role picker, tabs, actions, AI decisions, uploads, findings, estimate, FNOL chat.
+// Plain JavaScript, no build step. All rules and arithmetic that matter run on the server; the estimate
+// total shown here is only a preview.
 (function () {
   async function postJSON(url, body) {
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      body: JSON.stringify(body || {}),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || res.statusText);
+    if (!res.ok) throw new Error(data.detail ? (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail)) : res.statusText);
     return data;
+  }
+
+  async function postForm(url, form) {
+    const res = await fetch(url, { method: "POST", body: form });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail ? (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail)) : res.statusText);
+    return data;
+  }
+
+  function showMsg(text, ok) {
+    const el = document.getElementById("action-msg");
+    if (el) {
+      el.textContent = text;
+      el.classList.toggle("error", !ok);
+    } else if (!ok) {
+      alert(text);
+    }
+  }
+
+  function el(tag, attrs, children) {
+    const node = document.createElement(tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => {
+      if (k === "text") node.textContent = v;
+      else if (k === "value") node.value = v;
+      else node.setAttribute(k, v);
+    });
+    (children || []).forEach((c) => node.appendChild(c));
+    return node;
+  }
+
+  function inr(n) {
+    return "Rs " + Number(n).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  }
+
+  function parseData(node, key, fallback) {
+    try {
+      return JSON.parse(node.dataset[key] || "null") ?? fallback;
+    } catch (e) {
+      return fallback;
+    }
   }
 
   // Role picker: switch role, then go to the new role's home page.
@@ -25,18 +67,306 @@
   }
 
   // Workspace tabs.
-  document.querySelectorAll(".tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      document.querySelectorAll(".tab").forEach((t) => {
-        t.classList.remove("active");
-        t.setAttribute("aria-selected", "false");
-      });
-      document.querySelectorAll(".tab-body").forEach((b) => b.classList.add("hidden"));
-      tab.classList.add("active");
-      tab.setAttribute("aria-selected", "true");
-      document.getElementById(tab.dataset.tab).classList.remove("hidden");
+  function openTab(tab) {
+    document.querySelectorAll(".tab").forEach((t) => {
+      t.classList.remove("active");
+      t.setAttribute("aria-selected", "false");
+    });
+    document.querySelectorAll(".tab-body").forEach((b) => b.classList.add("hidden"));
+    tab.classList.add("active");
+    tab.setAttribute("aria-selected", "true");
+    document.getElementById(tab.dataset.tab).classList.remove("hidden");
+  }
+  function openTabByName(name) {
+    const tab = Array.from(document.querySelectorAll(".tab")).find((t) => t.dataset.name === name);
+    if (tab) openTab(tab);
+  }
+  document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => openTab(tab)));
+  const tabs = document.querySelector(".tabs[data-default-tab]");
+  if (tabs) {
+    const first = document.querySelector(".tab");
+    openTabByName(tabs.dataset.defaultTab);
+    if (!document.querySelector(".tab.active") && first) openTab(first);
+  }
+  document.querySelectorAll(".goto-tab").forEach((b) => b.addEventListener("click", () => openTabByName(b.dataset.goto)));
+
+  // Generic action buttons: POST the body (plus a note if the action asks for one), then reload.
+  document.querySelectorAll(".action").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const body = parseData(btn, "body", {});
+      if (btn.dataset.prompt) {
+        const note = prompt(btn.dataset.prompt);
+        if (note === null) return;
+        body.note = note;
+      }
+      btn.disabled = true;
+      showMsg("Working...", true);
+      try {
+        await postJSON(btn.dataset.api, body);
+        window.location.reload();
+      } catch (err) {
+        btn.disabled = false;
+        showMsg(err.message, false);
+      }
     });
   });
+
+  // Accept or override an AI result. An override needs a note; a document check override needs the verdict.
+  document.querySelectorAll(".ai-decide").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const body = { decision: btn.dataset.decision };
+      if (body.decision === "overridden") {
+        const note = prompt("Why are you overriding the AI? (required)");
+        if (!note) return;
+        body.note = note;
+        if (btn.dataset.task === "check_document") {
+          const verdict = prompt("Your verdict for this document: pass or fail", "pass");
+          if (!verdict || !["pass", "fail"].includes(verdict.trim().toLowerCase())) return;
+          body.corrected = { verdict: verdict.trim().toLowerCase() };
+        }
+      }
+      btn.disabled = true;
+      try {
+        await postJSON("/api/ai-results/" + btn.dataset.result + "/decision", body);
+        window.location.reload();
+      } catch (err) {
+        btn.disabled = false;
+        showMsg(err.message, false);
+      }
+    });
+  });
+
+  // Document uploads (customer evidence, garage invoice documents).
+  document.querySelectorAll(".upload-form").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector("button");
+      btn.disabled = true;
+      btn.textContent = "Uploading...";
+      try {
+        await postForm(form.dataset.api, new FormData(form));
+        window.location.reload();
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "Upload";
+        showMsg("Upload failed: " + err.message, false);
+      }
+    });
+  });
+
+  function partSelect(catalogue, filter, selected) {
+    const sel = el("select", { class: "part" });
+    sel.appendChild(el("option", { value: "", text: "Choose a part" }));
+    catalogue.filter(filter).forEach((p) => {
+      const o = el("option", { value: p.id, text: p.name + " (" + p.material + ", " + inr(p.price) + ")" });
+      if (p.id === selected) o.selected = true;
+      sel.appendChild(o);
+    });
+    return sel;
+  }
+
+  // Survey: the findings editor (AI suggestion pre-filled; ops can change, add or remove parts).
+  const findings = document.getElementById("findings-editor");
+  if (findings) {
+    const catalogue = parseData(findings, "catalogue", []);
+    const table = el("table", { class: "table compact" });
+    table.appendChild(el("thead", {}, [el("tr", {}, ["Part", "Action", "Severity", ""].map((h) => el("th", { text: h })))]));
+    const tbody = el("tbody");
+    table.appendChild(tbody);
+    findings.appendChild(table);
+    const addRow = (f) => {
+      f = f || {};
+      const action = el("select", { class: "act" }, ["repair", "replace"].map((a) => el("option", { value: a, text: a })));
+      action.value = f.action || "replace";
+      const sev = el("select", { class: "sev" }, ["minor", "moderate", "severe"].map((a) => el("option", { value: a, text: a })));
+      sev.value = f.severity || "moderate";
+      const del = el("button", { class: "btn btn-sm btn-ghost", type: "button", text: "Remove" });
+      const hint = f.ai_part ? el("div", { class: "muted small", text: "AI: " + f.ai_part + (f.location ? ", " + f.location : "") }) : el("span");
+      const tr = el("tr", {}, [el("td", {}, [partSelect(catalogue, (p) => p.material !== "paint_material", f.part_id), hint]),
+        el("td", {}, [action]), el("td", {}, [sev]), el("td", {}, [del])]);
+      del.addEventListener("click", () => tr.remove());
+      tbody.appendChild(tr);
+    };
+    parseData(findings, "suggested", []).forEach(addRow);
+    document.getElementById("findings-add").addEventListener("click", () => addRow());
+    document.getElementById("findings-save").addEventListener("click", async (e) => {
+      const rows = Array.from(tbody.querySelectorAll("tr")).map((tr) => ({
+        part_id: tr.querySelector(".part").value, action: tr.querySelector(".act").value, severity: tr.querySelector(".sev").value,
+      }));
+      if (rows.some((r) => !r.part_id)) return showMsg("Choose a catalogue part on every row", false);
+      e.target.disabled = true;
+      try {
+        await postJSON(findings.dataset.api, { findings: rows });
+        window.location.reload();
+      } catch (err) {
+        e.target.disabled = false;
+        showMsg(err.message, false);
+      }
+    });
+  }
+
+  // Garage: the estimate builder. Prices come from the catalogue; the server re-prices every line.
+  const builder = document.getElementById("estimate-builder");
+  if (builder) {
+    const catalogue = parseData(builder, "catalogue", []);
+    const byId = Object.fromEntries(catalogue.map((p) => [p.id, p]));
+    const rate = Number(builder.dataset.labourRate || 0);
+    const gst = 0.18; // preview only; the server applies the GST rate from rules.yaml
+    const table = el("table", { class: "table compact" });
+    table.appendChild(el("thead", {}, [el("tr", {}, ["Type", "Item", "Qty / hours", "Amount", ""].map((h) => el("th", { text: h })))]));
+    const tbody = el("tbody");
+    table.appendChild(tbody);
+    builder.appendChild(table);
+    const total = document.getElementById("estimate-total");
+
+    const lineAmount = (tr) => {
+      const qty = Number(tr.querySelector(".qty").value || 0);
+      if (tr.dataset.kind === "labour") return qty * rate;
+      const p = byId[tr.querySelector(".part").value];
+      return p ? p.price * qty : 0;
+    };
+    const refresh = () => {
+      let sum = 0;
+      tbody.querySelectorAll("tr").forEach((tr) => {
+        const a = lineAmount(tr);
+        tr.querySelector(".amt").textContent = inr(a);
+        sum += a;
+      });
+      total.textContent = "Total " + inr(sum) + " + GST " + inr(Math.round(sum * gst)) + " = " + inr(Math.round(sum * (1 + gst)));
+    };
+    const addLine = (kind, line) => {
+      line = line || {};
+      let item;
+      if (kind === "labour") item = el("input", { class: "desc", type: "text", placeholder: "Labour description", value: line.description || "" });
+      else item = partSelect(catalogue, (p) => (kind === "paint_material") === (p.material === "paint_material"), line.part_id);
+      const qty = el("input", { class: "qty", type: "number", min: "0.5", step: "0.5", value: line.qty || 1 });
+      const del = el("button", { class: "btn btn-sm btn-ghost", type: "button", text: "Remove" });
+      const tr = el("tr", {}, [el("td", { text: kind.replace("_", " ") + (kind === "labour" ? " @ " + inr(rate) + "/h" : "") }),
+        el("td", {}, [item]), el("td", {}, [qty]), el("td", { class: "amt num" }), el("td", {}, [del])]);
+      tr.dataset.kind = kind;
+      del.addEventListener("click", () => { tr.remove(); refresh(); });
+      tr.addEventListener("input", refresh);
+      tr.addEventListener("change", refresh);
+      tbody.appendChild(tr);
+      refresh();
+    };
+    parseData(builder, "existing", []).forEach((l) => addLine(l.kind, l));
+    document.querySelectorAll("[data-add]").forEach((b) => b.addEventListener("click", () => addLine(b.dataset.add)));
+    refresh();
+    document.getElementById("estimate-save").addEventListener("click", async (e) => {
+      const lines = Array.from(tbody.querySelectorAll("tr")).map((tr) => {
+        const qty = Number(tr.querySelector(".qty").value || 0);
+        if (tr.dataset.kind === "labour") return { kind: "labour", description: tr.querySelector(".desc").value, hours: qty };
+        return { kind: tr.dataset.kind, part_id: tr.querySelector(".part").value, qty };
+      });
+      if (!lines.length) return showMsg("Add at least one line", false);
+      e.target.disabled = true;
+      try {
+        await postJSON(builder.dataset.api, { lines });
+        window.location.reload();
+      } catch (err) {
+        e.target.disabled = false;
+        showMsg(err.message, false);
+      }
+    });
+  }
+
+  // Customer: report a claim by chat.
+  const report = document.getElementById("report");
+  if (report) {
+    const log = document.getElementById("chat-log");
+    const chatForm = document.getElementById("chat-form");
+    const text = document.getElementById("chat-text");
+    const fileInput = document.getElementById("chat-file");
+    const attached = document.getElementById("chat-attached");
+    const confirmForm = document.getElementById("confirm-form");
+    const confirmBtn = document.getElementById("confirm-btn");
+    const confirmMsg = document.getElementById("confirm-msg");
+    const state = { turns: [], resultIds: [], fnolId: null, pending: [] };
+
+    const say = (who, words) => {
+      log.appendChild(el("div", { class: "msg msg-" + who, text: words }));
+      log.scrollTop = log.scrollHeight;
+    };
+    state.turns.push({ speaker: "assistant", text: log.querySelector(".msg").textContent });
+
+    fileInput.addEventListener("change", async () => {
+      for (const f of fileInput.files) {
+        const fd = new FormData();
+        fd.append("file", f);
+        if (state.fnolId) fd.append("fnol_id", state.fnolId);
+        try {
+          const up = await postForm("/api/fnol/upload", fd);
+          state.fnolId = up.fnol_id;
+          state.pending.push(up.file);
+          say("customer", "[attached " + up.name + "]");
+        } catch (err) {
+          say("assistant", "Could not attach " + f.name + ": " + err.message);
+        }
+      }
+      fileInput.value = "";
+      attached.textContent = state.pending.length ? state.pending.length + " file(s) will go with your next message." : "";
+    });
+
+    const fill = (fields) => {
+      Object.entries(fields || {}).forEach(([k, v]) => {
+        const input = confirmForm.elements[k];
+        if (!input || v === null || v === undefined) return;
+        if (input.type === "checkbox") input.checked = !!v;
+        else input.value = v;
+      });
+    };
+
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const words = text.value.trim();
+      if (!words) return;
+      say("customer", words);
+      state.turns.push({ speaker: "customer", text: words });
+      text.value = "";
+      const sendBtn = document.getElementById("chat-send");
+      sendBtn.disabled = true;
+      try {
+        const data = await postJSON("/api/fnol/chat", { turns: state.turns, fnol_id: state.fnolId, files: state.pending });
+        state.fnolId = data.fnol_id;
+        state.pending = [];
+        attached.textContent = "";
+        const out = data.result.output;
+        state.resultIds.push(data.result.id);
+        state.turns.push({ speaker: "assistant", text: out.reply });
+        say("assistant", out.reply);
+        fill(out.extracted);
+        document.getElementById("suggested-type").textContent =
+          "Suggested claim type: " + out.suggested_claim_type.toUpperCase() + (out.missing_fields.length ? ". Still needed: " + out.missing_fields.join(", ") : "");
+        confirmBtn.disabled = !out.complete;
+        confirmMsg.textContent = out.complete ? "Check the details, then confirm." : "The assistant still needs a few details.";
+      } catch (err) {
+        say("assistant", "Sorry, something went wrong: " + err.message);
+      } finally {
+        sendBtn.disabled = false;
+      }
+    });
+
+    confirmForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fields = {};
+      Array.from(confirmForm.elements).forEach((input) => {
+        if (!input.name || input.name === "garage_id") return;
+        fields[input.name] = input.type === "checkbox" ? input.checked : input.value;
+      });
+      confirmBtn.disabled = true;
+      confirmMsg.textContent = "Reporting your claim...";
+      try {
+        const data = await postJSON("/api/fnol/confirm", {
+          fnol_id: state.fnolId, ai_result_ids: state.resultIds, fields, garage_id: confirmForm.elements.garage_id.value,
+        });
+        window.location.href = "/tracker?claim=" + encodeURIComponent(data.id);
+      } catch (err) {
+        confirmBtn.disabled = false;
+        confirmMsg.textContent = err.message;
+      }
+    });
+  }
 
   // Mock console: force the next bank outcome.
   const save = document.getElementById("bank-outcome-save");

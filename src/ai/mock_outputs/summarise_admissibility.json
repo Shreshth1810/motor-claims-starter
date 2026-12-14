@@ -1,15 +1,17 @@
 {
-  "summary": "Own-damage claim for a low-speed frontal collision, repaired cashless at a network garage. The assessed amount follows the approved scope, with parts depreciation and the standard deductible applied.",
+  "summary": "Own-damage claim: the insured car hit a road divider in daytime and was repaired cashless at a network garage. The assessed amount follows the approved scope, with parts depreciation, GST and the compulsory deductible applied by the rules engine.",
   "recommendation": "admissible",
   "points": [
-    {"point": "Loss date falls inside the policy period", "clause_ref": "Schedule - period of insurance"},
-    {"point": "Accidental external means is covered under own damage", "clause_ref": "Section I - loss of or damage to the vehicle"},
-    {"point": "Parts depreciation and the standard deductible were applied by the rules engine as the policy requires", "clause_ref": "Section I - depreciation and compulsory deductible"}
+    {"point": "The loss date falls inside the period of insurance", "clause_ref": "SCH-PERIOD"},
+    {"point": "Damage by accidental external means (impact with a divider) is covered", "clause_ref": "SEC1-OD"},
+    {"point": "Depreciation on plastic parts and paint material applied at 50%; labour paid in full", "clause_ref": "SEC1-DEP"},
+    {"point": "Compulsory deductible of Rs 1,000 applies for a 1,197 cc car", "clause_ref": "SEC1-DED"},
+    {"point": "The driver held a valid licence on the loss date", "clause_ref": "EXC-DL"}
   ],
   "concerns": [],
   "confidence": 0.88,
   "reasons": [
-    "Cover, documents and survey findings are consistent",
-    "Amount is within the approved scope"
+    "Cover, documents and review findings are consistent",
+    "The invoice matches the approved repair scope"
   ]
 }
