@@ -1,0 +1,13 @@
+[
+  {"vehicle_no": "MH 14 GH 2234", "insurer": "Mock General Insurance A", "claim_offset_days": -95, "claim_type": "od", "cause": "Rear-end collision", "amount": 38500, "status": "settled", "demo_note": "Repeat claims"},
+  {"vehicle_no": "MH 14 GH 2234", "insurer": "Mock General Insurance B", "claim_offset_days": -240, "claim_type": "od", "cause": "Side swipe in parking", "amount": 21400, "status": "settled", "demo_note": "Repeat claims"},
+  {"vehicle_no": "MH 12 RT 6654", "insurer": "Mock General Insurance A", "claim_offset_days": -70, "claim_type": "od", "cause": "Front bumper damage", "amount": 17800, "status": "settled", "demo_note": "Repeat claims"},
+  {"vehicle_no": "MH 12 RT 6654", "insurer": "Mock General Insurance A", "claim_offset_days": -190, "claim_type": "od", "cause": "Windshield crack", "amount": 9600, "status": "settled", "demo_note": "Repeat claims"},
+  {"vehicle_no": "MH 12 RT 6654", "insurer": "Mock General Insurance C", "claim_offset_days": -330, "claim_type": "od", "cause": "Flood water ingress", "amount": 64200, "status": "settled", "demo_note": "Repeat claims"},
+  {"vehicle_no": "MH 12 KP 7788", "insurer": "Mock General Insurance B", "claim_offset_days": -560, "claim_type": "od", "cause": "Door dent", "amount": 14200, "status": "settled"},
+  {"vehicle_no": "DL 3C BZ 2290", "insurer": "Mock General Insurance A", "claim_offset_days": -700, "claim_type": "od", "cause": "Headlamp and bumper", "amount": 27900, "status": "settled"},
+  {"vehicle_no": "MH 01 EF 9001", "insurer": "Mock General Insurance C", "claim_offset_days": -900, "claim_type": "tp", "cause": "Third-party property damage", "amount": 45000, "status": "settled"},
+  {"vehicle_no": "TS 07 FA 8890", "insurer": "Mock General Insurance A", "claim_offset_days": -1100, "claim_type": "od", "cause": "Hail damage to roof", "amount": 32800, "status": "settled"},
+  {"vehicle_no": "DL 9C ZZ 6678", "insurer": "Mock General Insurance B", "claim_offset_days": -1500, "claim_type": "od", "cause": "Rear bumper", "amount": 8400, "status": "settled"},
+  {"vehicle_no": "DL 5C NP 2087", "insurer": "Mock General Insurance C", "claim_offset_days": -480, "claim_type": "od", "cause": "Mirror and door scuff", "amount": 6900, "status": "repudiated"}
+]

@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>Mock systems console</h1>
+  <p class="muted">Records held by the mock PAS, CMS, IIB and bank. All data is synthetic. Reset with <code>python scripts/seed.py</code>.</p>
+</div>
+
+<nav class="jump">
+  <a href="#bank">Bank</a><a href="#pas">PAS policies</a><a href="#cms">CMS claims</a><a href="#iib">IIB history</a>
+  <a href="#garages">Garages</a><a href="#surveyors">Surveyors</a><a href="#users">Demo users</a><a href="#parts">Parts</a>
+</nav>
+
+<section class="panel" id="bank">
+  <h2>Mock bank</h2>
+  <div class="control-row">
+    <label for="bank-outcome">Next payment outcome</label>
+    <select id="bank-outcome">
+      {% for o in outcomes %}<option value="{{ o }}" {% if o == bank_next %}selected{% endif %}>{{ o }}</option>{% endfor %}
+    </select>
+    <button class="btn" id="bank-outcome-save" type="button">Set</button>
+    <span class="muted small" id="bank-outcome-msg">Applies to the next payment only, then the bank settles again.</span>
+  </div>
+  <h3>Payments ({{ payments|length }})</h3>
+  {% if payments %}
+  <table class="table compact">
+    <thead><tr><th>Txn ref</th><th>Claim</th><th>Payee</th><th>Type</th><th class="num">Amount</th><th>Status</th><th>Issued</th></tr></thead>
+    <tbody>{% for p in payments %}
+      <tr><td>{{ p.txn_ref }}</td><td>{{ p.claim_id }}</td><td>{{ p.payee_name }}</td><td>{{ p.payee_type }}</td>
+          <td class="num">{{ p.amount|inr }}</td><td><span class="badge badge-{{ p.status }}">{{ p.status }}</span></td>
+          <td>{{ p.issued_at[:16].replace('T', ' ') }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="empty"><span>No payments yet.</span></div>{% endif %}
+</section>
+
+<section class="panel" id="pas">
+  <h2>PAS: policies and vehicles ({{ policies|length }})</h2>
+  <div class="table-wrap">
+  <table class="table compact">
+    <thead><tr><th>Policy</th><th>Holder</th><th>Mobile</th><th>Vehicle</th><th>Make / model</th><th>Body</th><th class="num">cc</th>
+      <th>Period</th><th class="num">IDV</th><th class="num">NCB</th><th>Add-ons</th><th class="num">Vol. ded.</th><th>Financier</th></tr></thead>
+    <tbody>{% for p in policies %}
+      {% set in_force = p.start_date <= today <= p.end_date %}
+      <tr>
+        <td>{{ p.policy_no }}{% if not in_force %} <span class="badge badge-failed">lapsed</span>{% endif %}</td>
+        <td>{{ p.holder_name }}</td><td>{{ p.mobile }}</td><td class="nowrap">{{ p.vehicle_no_display }}</td>
+        <td>{{ p.vehicle.make }} {{ p.vehicle.model }} <span class="muted">{{ p.vehicle.variant }}</span></td>
+        <td>{{ p.vehicle.body_type }}</td><td class="num">{{ p.vehicle.engine_cc }}</td>
+        <td class="nowrap">{{ p.start_date }} to {{ p.end_date }}</td>
+        <td class="num">{{ p.idv|inr }}</td><td class="num">{{ p.ncb_pct }}%</td>
+        <td>{{ p.addons|join(', ') or '-' }}</td><td class="num">{{ p.voluntary_deductible|inr if p.voluntary_deductible else '-' }}</td>
+        <td>{{ p.vehicle.financier or '-' }}</td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="panel" id="cms">
+  <h2>CMS: claim records ({{ cms_claims|length }})</h2>
+  {% if cms_claims %}
+  <table class="table compact">
+    <thead><tr><th>Claim no</th><th>Claim id</th><th>Policy</th><th>Vehicle</th><th>Type</th><th>Status</th><th>Created</th></tr></thead>
+    <tbody>{% for c in cms_claims %}
+      <tr><td>{{ c.claim_no }}</td><td>{{ c.claim_id }}</td><td>{{ c.policy_no }}</td><td>{{ c.vehicle_no }}</td>
+          <td>{{ c.claim_type }}</td><td>{{ c.status }}</td><td>{{ c.created_at[:16].replace('T', ' ') }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="empty"><span>No CMS claims yet. They are created at registration (Case 1).</span></div>{% endif %}
+</section>
+
+<section class="panel" id="iib">
+  <h2>IIB: claim history ({{ iib|length }} claims)</h2>
+  <table class="table compact">
+    <thead><tr><th>Vehicle</th><th>Date</th><th>Insurer</th><th>Type</th><th>Cause</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for h in iib %}
+      <tr><td class="nowrap">{{ h.vehicle_no_display }}</td><td>{{ h.claim_date }}</td><td>{{ h.insurer }}</td><td>{{ h.claim_type }}</td>
+          <td>{{ h.cause }}</td><td class="num">{{ h.amount|inr }}</td><td>{{ h.status }}</td>
+          <td>{% if h.demo_note %}<span class="badge badge-pending">{{ h.demo_note }}</span>{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="panel" id="garages">
+  <h2>Garages ({{ garages|length }})</h2>
+  <table class="table compact">
+    <thead><tr><th>ID</th><th>Name</th><th>Network</th><th>City</th><th class="num">Labour / hour</th><th>GST no</th></tr></thead>
+    <tbody>{% for g in garages %}
+      <tr><td>{{ g.id }}</td><td>{{ g.name }}</td>
+          <td>{% if g.network %}<span class="badge badge-settled">network</span>{% else %}<span class="badge badge-pending">non-network</span>{% endif %}</td>
+          <td>{{ g.city }}</td><td class="num">{{ g.labour_rate_per_hour|inr }}</td><td>{{ g.gst_no }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="panel" id="surveyors">
+  <h2>Panel surveyors ({{ surveyors|length }})</h2>
+  <table class="table compact">
+    <thead><tr><th>ID</th><th>Name</th><th>Firm</th><th>Licence</th><th>Expiry</th><th>Regions</th><th class="num">Load</th><th class="num">Rating</th></tr></thead>
+    <tbody>{% for s in surveyors %}
+      <tr><td>{{ s.id }}</td><td>{{ s.name }}</td><td>{{ s.firm }}</td><td>{{ s.licence_no }}</td>
+          <td>{{ s.licence_expiry }}{% if s.licence_expiry < today %} <span class="badge badge-failed">expired</span>{% endif %}</td>
+          <td>{{ s.regions|join(', ') }}</td><td class="num">{{ s.active_load }}</td><td class="num">{{ s.rating }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="panel" id="users">
+  <h2>Demo users ({{ users|length }})</h2>
+  <table class="table compact">
+    <thead><tr><th>ID</th><th>Name</th><th>Role</th><th>Title</th><th class="num">Authority limit</th></tr></thead>
+    <tbody>{% for u in users %}
+      <tr><td>{{ u.id }}</td><td>{{ u.name }}</td><td>{{ u.role }}</td><td>{{ u.title }}</td>
+          <td class="num">{% if u.authority_limit %}{{ u.authority_limit|inr }}{% elif u.authority_level %}no limit{% else %}-{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="panel" id="parts">
+  <details>
+    <summary><strong>Parts price list ({{ parts|length }})</strong></summary>
+    <table class="table compact">
+      <thead><tr><th>ID</th><th>Part</th><th>Category</th><th>Material</th><th class="num">Hatchback</th><th class="num">Sedan</th><th class="num">SUV</th></tr></thead>
+      <tbody>{% for p in parts %}
+        <tr><td>{{ p.id }}</td><td>{{ p.name }}</td><td>{{ p.category }}</td><td>{{ p.material }}</td>
+            <td class="num">{{ p.price_by_segment.hatchback|inr }}</td><td class="num">{{ p.price_by_segment.sedan|inr }}</td>
+            <td class="num">{{ p.price_by_segment.suv|inr }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </details>
+</section>
+{% endblock %}

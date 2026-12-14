@@ -1,0 +1,17 @@
+{
+  "damaged_parts": [
+    {"part": "Front bumper", "location": "front", "severity": "moderate", "action": "replace", "confidence": 0.9},
+    {"part": "Front bumper grille", "location": "front", "severity": "moderate", "action": "replace", "confidence": 0.82},
+    {"part": "Bonnet", "location": "front", "severity": "minor", "action": "repair", "confidence": 0.7}
+  ],
+  "overall_severity": "moderate",
+  "consistent_with_description": true,
+  "possible_total_loss": false,
+  "image_quality_issues": [],
+  "confidence": 0.84,
+  "reasons": [
+    "Cracked bumper and broken grille are visible at the front",
+    "Small dent on the bonnet edge looks repairable",
+    "Damage pattern fits a low-speed frontal impact as described"
+  ]
+}

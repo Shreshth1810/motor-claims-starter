@@ -1,0 +1,12 @@
+# AI provider settings. Switch active_provider to "mock" for offline demos; tests always force mock.
+active_provider: ${LLM_PROVIDER:-gemini}
+
+providers:
+  gemini:
+    # The model comes from GEMINI_MODEL in .env.local. It is never hard-coded here.
+    model: ${GEMINI_MODEL}
+    api_key_env: GEMINI_API_KEY
+    temperature: 0.2
+    max_output_tokens: 4096
+  mock:
+    model: mock-canned-v1

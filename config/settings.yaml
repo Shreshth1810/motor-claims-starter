@@ -1,0 +1,11 @@
+# App-wide settings. Paths are relative to the project root.
+app_name: Motor Claims
+app_subtitle: Synthetic data POC - all external systems are mocked
+host: 127.0.0.1
+port: 8000
+database: storage/claims.db      # overridden by the CLAIMS_DB_PATH env var (tests)
+uploads_dir: storage/uploads
+claim_no_prefix: MC              # mock CMS claim number: MC-<year>-<6-digit seq>
+intimation_ref_prefix: INT       # internal claim id before CMS issues a claim number
+timezone_offset: "+05:30"        # IST
+default_role: claims_ops

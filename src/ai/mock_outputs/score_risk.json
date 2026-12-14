@@ -1,0 +1,10 @@
+{
+  "summary": "The rules engine scored this claim low risk. No strong fraud signals fired, so it can follow the normal route.",
+  "signal_explanations": [],
+  "suggested_checks": [],
+  "confidence": 0.9,
+  "reasons": [
+    "No fraud signals were raised by the rules engine",
+    "No hard stops apply"
+  ]
+}

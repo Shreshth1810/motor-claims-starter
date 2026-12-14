@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+jinja2
+python-multipart
+pyyaml
+google-genai
+pymupdf
+pillow
+python-dotenv

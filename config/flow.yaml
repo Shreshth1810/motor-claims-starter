@@ -1,0 +1,142 @@
+# Claim status flow: roles, stages, statuses, transitions and SLAs.
+# Source: docs/BUILD_PLAN.md "Claim status flow" and "App layout". The workflow engine reads this file;
+# no status logic is hard-coded.
+
+# The eight roles in the role picker. nav = left-nav items for the role (label, path).
+roles:
+  customer:
+    label: Customer / claimant
+    demo_user: U-CUST
+    nav:
+      - {label: Report a claim, path: /page/report-claim}
+      - {label: My claims, path: /page/my-claims}
+      - {label: Claim tracker, path: /page/claim-tracker}
+  customer_service:
+    label: Customer service
+    demo_user: U-CS
+    nav:
+      - {label: My work queue, path: /queue}
+      - {label: Intake queue, path: /page/intake-queue}
+      - {label: Claims, path: /claims}
+      - {label: Dashboard, path: /dashboard}
+  claims_ops:
+    label: Claims operations
+    demo_user: U-OPS
+    nav:
+      - {label: My work queue, path: /queue}
+      - {label: Claims, path: /claims}
+      - {label: Dashboard, path: /dashboard}
+      - {label: Rules & config, path: /rules}
+      - {label: Mock systems, path: /mock}
+  surveyor:
+    label: Surveyor / loss assessor
+    demo_user: U-SURV
+    nav:
+      - {label: My work queue, path: /queue}
+      - {label: My inspections, path: /page/my-inspections}
+      - {label: Claims, path: /claims}
+      - {label: Dashboard, path: /dashboard}
+  garage:
+    label: Partner garage
+    demo_user: U-GARAGE
+    nav:
+      - {label: My work queue, path: /queue}
+      - {label: Jobs, path: /page/jobs}
+      - {label: Claims, path: /claims}
+      - {label: Dashboard, path: /dashboard}
+  siu:
+    label: Investigator / SIU
+    demo_user: U-SIU
+    nav:
+      - {label: My work queue, path: /queue}
+      - {label: Referrals queue, path: /page/referrals-queue}
+      - {label: Claims, path: /claims}
+      - {label: Dashboard, path: /dashboard}
+  legal:
+    label: Legal team
+    demo_user: U-LEGAL
+    nav:
+      - {label: My work queue, path: /queue}
+      - {label: Liability queue, path: /page/liability-queue}
+      - {label: Claims, path: /claims}
+      - {label: Dashboard, path: /dashboard}
+  finance:
+    label: Finance
+    demo_user: U-FIN
+    nav:
+      - {label: My work queue, path: /queue}
+      - {label: Payment queue, path: /page/payment-queue}
+      - {label: Reconciliation, path: /page/reconciliation}
+      - {label: Claims, path: /claims}
+      - {label: Dashboard, path: /dashboard}
+
+# Non-human actor for rule-driven automatic steps. Not in the role picker; may only make transitions marked auto.
+system_actor: system
+
+# The 10 stages shown in the stage tracker. FNOL is the pre-claim chat.
+stages:
+  - FNOL
+  - Intake
+  - Registration
+  - Evidence
+  - Triage
+  - Review
+  - Loss assessment
+  - Adjudication
+  - Payment
+  - Closure
+
+initial_status: intimated
+open_roles: [customer, customer_service, claims_ops]   # who may open a claim (FNOL / intake); system may too
+
+# 15 main statuses + 2 side statuses. owner = roles whose work queue shows the claim.
+# sla_hours = time allowed in the status (null = no SLA clock in this status). Basis in rules.yaml "slas".
+statuses:
+  intimated:          {label: Intimated,           stage: Intake,          owner: [customer_service],               sla_hours: null}
+  registered:         {label: Registered,          stage: Registration,    owner: [claims_ops],                     sla_hours: null}
+  evidence_pending:   {label: Evidence pending,    stage: Evidence,        owner: [customer],                       sla_hours: null}
+  under_triage:       {label: Under triage,        stage: Triage,          owner: [claims_ops],                     sla_hours: null}
+  in_review:          {label: In review,           stage: Review,          owner: [surveyor, siu, legal, claims_ops], sla_hours: 24}    # surveyor allocated within 24h
+  in_assessment:      {label: In assessment,       stage: Loss assessment, owner: [claims_ops, garage],             sla_hours: null}
+  scope_approved:     {label: Scope approved,      stage: Loss assessment, owner: [garage],                         sla_hours: null}
+  repair_in_progress: {label: Repair in progress,  stage: Loss assessment, owner: [garage],                         sla_hours: null}
+  supplement_review:  {label: Supplement review,   stage: Loss assessment, owner: [surveyor, claims_ops],           sla_hours: null}
+  awaiting_ntc:       {label: Awaiting NTC,        stage: Loss assessment, owner: [customer],                       sla_hours: null}
+  assessed:           {label: Assessed,            stage: Loss assessment, owner: [claims_ops],                     sla_hours: null}
+  in_adjudication:    {label: In adjudication,     stage: Adjudication,    owner: [claims_ops],                     sla_hours: 168}   # decide within 7 days of survey report
+  payment_in_progress: {label: Payment in progress, stage: Payment,        owner: [finance],                        sla_hours: 72}    # settle within 3 working days
+  settled:            {label: Settled,             stage: Closure,         owner: [customer_service, claims_ops],   sla_hours: null}
+  closed:             {label: Closed,              stage: Closure,         owner: [],                               sla_hours: null, terminal: true}
+  rejected:           {label: Rejected,            stage: Closure,         owner: [claims_ops],                     sla_hours: null, side: true}
+  reopened:           {label: Reopened,            stage: Adjudication,    owner: [claims_ops],                     sla_hours: 336, side: true}  # grievance resolved within 14 days
+
+# Allowed transitions. roles = who may make the move. auto: true also lets the system actor make it.
+# requires = keys that must be present in the transition detail.
+transitions:
+  - {from: intimated,          to: registered,          roles: [customer_service, claims_ops], auto: true}   # auto when reporter mobile matches PAS (Case 1)
+  - {from: registered,         to: evidence_pending,    roles: [claims_ops]}
+  - {from: evidence_pending,   to: under_triage,        roles: [customer, claims_ops]}
+  - {from: under_triage,       to: in_review,           roles: [claims_ops]}
+  - {from: under_triage,       to: evidence_pending,    roles: [claims_ops]}
+  - {from: under_triage,       to: rejected,            roles: [claims_ops], requires: [reason, rule]}
+  - {from: in_review,          to: in_assessment,       roles: [claims_ops], auto: true}                     # when every route has finished
+  - {from: in_review,          to: rejected,            roles: [siu, claims_ops], requires: [reason, rule]}  # confirmed fraud
+  - {from: in_assessment,      to: scope_approved,      roles: [claims_ops]}                                 # Gate 1
+  - {from: in_assessment,      to: awaiting_ntc,        roles: [claims_ops]}                                 # theft
+  - {from: in_assessment,      to: assessed,            roles: [claims_ops]}                                 # total loss after IDV valuation
+  - {from: scope_approved,     to: repair_in_progress,  roles: [garage, customer]}                           # customer acts for a non-network garage
+  - {from: repair_in_progress, to: supplement_review,   roles: [garage]}                                     # hidden damage
+  - {from: repair_in_progress, to: assessed,            roles: [claims_ops]}                                 # invoice received and matched to scope
+  - {from: supplement_review,  to: scope_approved,      roles: [claims_ops]}
+  - {from: supplement_review,  to: in_review,           roles: [surveyor, claims_ops]}                       # re-survey
+  - {from: awaiting_ntc,       to: assessed,            roles: [claims_ops]}                                 # NTC + RTO letter in, IDV valuation done
+  - {from: assessed,           to: in_adjudication,     roles: [claims_ops]}
+  - {from: in_adjudication,    to: payment_in_progress, roles: [claims_ops]}                                 # Gate 2, within authority
+  - {from: in_adjudication,    to: rejected,            roles: [claims_ops], requires: [reason, rule]}
+  - {from: in_adjudication,    to: in_review,           roles: [claims_ops]}                                 # re-survey
+  - {from: payment_in_progress, to: settled,            roles: [finance], auto: true}                        # every payment settled and reconciled
+  - {from: settled,            to: closed,              roles: [customer_service, claims_ops]}
+  - {from: rejected,           to: closed,              roles: [claims_ops]}
+  - {from: closed,             to: reopened,            roles: [customer, customer_service]}                 # grievance within 30 days
+  - {from: reopened,           to: in_adjudication,     roles: [claims_ops]}                                 # reconsideration
+  - {from: reopened,           to: in_review,           roles: [claims_ops]}                                 # new survey

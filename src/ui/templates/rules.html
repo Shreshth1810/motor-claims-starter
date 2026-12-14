@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>Rules &amp; config</h1>
+  <p class="muted">Read-only view of the YAML files in <code>config/</code>. Edit the files and restart the server to change them.</p>
+</div>
+{% for name, text in files %}
+<section class="panel">
+  <details {% if loop.first %}open{% endif %}>
+    <summary><strong>{{ name }}</strong></summary>
+    <pre class="code">{{ text }}</pre>
+  </details>
+</section>
+{% endfor %}
+{% endblock %}

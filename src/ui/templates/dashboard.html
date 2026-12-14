@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>Dashboard</h1>
+  <p class="muted">Placeholder. Claims by stage and type, SLA breaches, fraud referrals and cycle time arrive in Milestone 6.</p>
+</div>
+<section class="cards">
+  <div class="card"><small>Claims</small><strong>{{ total }}</strong></div>
+  <div class="card"><small>SLA breaches</small><strong>-</strong></div>
+  <div class="card"><small>Fraud referrals</small><strong>-</strong></div>
+  <div class="card"><small>Average cycle time</small><strong>-</strong></div>
+</section>
+<section class="panel">
+  <h2>Claims by stage</h2>
+  <table class="table compact">
+    <thead><tr><th>Stage</th><th class="num">Claims</th></tr></thead>
+    <tbody>{% for stage, n in by_stage.items() %}<tr><td>{{ stage }}</td><td class="num">{{ n }}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endblock %}

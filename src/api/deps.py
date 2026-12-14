@@ -1,0 +1,61 @@
+"""Shared request helpers: current role from the role-picker cookie, the demo user, and role checks."""
+from __future__ import annotations
+
+from fastapi import HTTPException, Request
+
+from src.core import store
+from src.core.config import settings
+from src.core.workflow import get_workflow
+
+ROLE_COOKIE = "role"
+
+
+def current_role(request: Request) -> str:
+    role = request.cookies.get(ROLE_COOKIE)
+    roles = get_workflow().roles
+    return role if role in roles else settings()["default_role"]
+
+
+def demo_user(role: str) -> dict:
+    """The default demo user for a role (from the users table; a fallback if the database is not seeded)."""
+    cfg = get_workflow().roles[role]
+    user = store.get_row("users", cfg["demo_user"])
+    return user or {"id": cfg["demo_user"], "name": cfg["label"], "role": role, "title": cfg["label"]}
+
+
+def home_path(role: str) -> str:
+    return get_workflow().roles[role]["nav"][0]["path"]
+
+
+def role_can_open(role: str, path: str) -> bool:
+    """A page is open to a role if it is in the role's nav (claim workspaces follow the Claims item)."""
+    nav_paths = [item["path"] for item in get_workflow().roles[role]["nav"]]
+    if path.startswith("/claims/"):
+        return "/claims" in nav_paths
+    return path in nav_paths
+
+
+def require_role(request: Request, *roles: str) -> str:
+    role = current_role(request)
+    if role not in roles:
+        raise HTTPException(status_code=403, detail=f"Role {role!r} may not do this")
+    return role
+
+
+def format_inr(value) -> str:
+    """Indian digit grouping: 1250000 -> 'Rs 12,50,000'."""
+    if value is None or value == "":
+        return "-"
+    amount = round(float(value))
+    sign = "-" if amount < 0 else ""
+    digits = str(abs(amount))
+    if len(digits) > 3:
+        head, tail = digits[:-3], digits[-3:]
+        groups = []
+        while len(head) > 2:
+            groups.insert(0, head[-2:])
+            head = head[:-2]
+        if head:
+            groups.insert(0, head)
+        digits = ",".join(groups) + "," + tail
+    return f"{sign}₹{digits}"

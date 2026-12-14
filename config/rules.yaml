@@ -1,0 +1,158 @@
+# Rules engine data. Source: docs/BUILD_PLAN.md "Rules and sample values".
+# "verified" = regulatory value checked against IRDAI 2024 master circulars (per the plan).
+# "sample" = realistic POC sample, to be confirmed.
+# Amounts are in rupees. Ages are in months.
+
+routing:                                   # sample, except the 50,000 threshold (IRDAI, verified)
+  digital_review_max_estimate: 50000       # OD up to this amount and low risk -> digital review ("up to" = inclusive)
+  total_loss_route_ratio: 0.75             # estimate over 75% of IDV -> on-site survey, then total-loss path
+  routes:
+    digital: Digital review (video or self-inspection)
+    survey: On-site survey
+    siu: SIU investigation
+    legal: Legal review
+    specialist: Specialist review of medical documents
+  # OD up to 50,000 with high risk matches no base route in the plan: use on-site survey (plus SIU).
+  high_risk_small_od_route: survey
+
+fraud_signals:                             # sample weights
+  - {id: duplicate_photo,          label: Same photo found on another claim (image hash), weight: 40}
+  - {id: photo_mismatch,           label: Photo date before policy start or photo location far from the stated location, weight: 30}
+  - {id: early_loss,               label: Loss within 30 days of policy start, weight: 25}
+  - {id: late_intimation_7d,       label: Intimation more than 7 days after loss, weight: 25}
+  - {id: iib_repeat_claims,        label: "Mock IIB: 2 or more claims on the vehicle in 12 months", weight: 20}
+  - {id: high_estimate_ratio,      label: Estimate over 60% of IDV, weight: 15}
+  - {id: theft_single_key,         label: Theft claim with only one key submitted, weight: 15}
+  - {id: late_intimation_1_7d,     label: Intimation 1 to 7 days after loss, weight: 10}
+  - {id: night_single_vehicle,     label: Night-time single-vehicle accident, weight: 10}
+
+fraud_thresholds:                          # inputs that raise the signals above (sample)
+  early_loss_days: 30
+  late_intimation_hours: 24                # FNOL late-intimation flag
+  late_intimation_long_days: 7
+  iib_repeat_claims_count: 2
+  iib_repeat_window_months: 12
+  high_estimate_idv_ratio: 0.60
+
+risk_bands:                                # sample; score is capped at max_score
+  max_score: 100
+  bands:
+    - {band: low,    min: 0,  max: 30}
+    - {band: medium, min: 31, max: 60}
+    - {band: high,   min: 61, max: 100}
+
+hard_stops:                                # go to rejection whatever the score (Case 4)
+  - {id: invalid_dl,          label: Driver's licence invalid on the loss date, outcome: reject}
+  - {id: policy_not_in_force, label: Policy not in force on the loss date, outcome: reject}
+  - {id: dui_per_fir,         label: Driver under the influence per the FIR, outcome: reject}
+
+parts_depreciation:                        # verified; waived with zero-depreciation cover
+  by_material:                             # flat rates (percent)
+    rubber: 50
+    nylon: 50
+    plastic: 50
+    tyre: 50
+    tube: 50
+    battery: 50
+    airbag: 50
+    fibreglass: 30
+    glass: 0
+    paint_material: 50
+    labour: 0
+  metal_by_age:                            # upper bound inclusive, in months
+    - {max_months: 6,   pct: 0}
+    - {max_months: 12,  pct: 5}
+    - {max_months: 24,  pct: 10}
+    - {max_months: 36,  pct: 15}
+    - {max_months: 48,  pct: 25}
+    - {max_months: 60,  pct: 35}
+    - {max_months: 120, pct: 40}
+    - {max_months: null, pct: 50}          # over 10 years
+
+idv_depreciation:                          # verified; sets IDV on the policy. Beyond 60 months IDV is agreed.
+  - {max_months: 6,  pct: 5}
+  - {max_months: 12, pct: 15}
+  - {max_months: 24, pct: 20}
+  - {max_months: 36, pct: 30}
+  - {max_months: 48, pct: 40}
+  - {max_months: 60, pct: 50}
+
+deductibles:                               # verified (private cars)
+  standard:
+    - {max_cc: 1500, amount: 1000}
+    - {max_cc: null, amount: 2000}
+  # voluntary deductible comes from the policy
+
+total_loss:                                # verified
+  repair_cost_idv_ratio: 0.75              # repair cost strictly over 75% of IDV
+
+ncb:                                       # verified slabs
+  slabs: [0, 20, 25, 35, 45, 50]
+  reset_on_od_claim: true
+
+addons:                                    # add-ons modelled
+  - zero_dep
+  - return_to_invoice
+  - engine_protect
+  - consumables
+  - roadside_assistance
+
+authority_limits:                          # sample; amounts each level can approve (inclusive)
+  - {level: handler,          label: Claims handler,   max_amount: 50000}
+  - {level: senior_handler,   label: Senior handler,   max_amount: 200000}
+  - {level: claims_manager,   label: Claims manager,   max_amount: 1000000}
+  - {level: claims_committee, label: Claims committee, max_amount: null}   # above 10,00,000
+
+finance:                                   # sample
+  checker_max_per_payment: 500000          # above this a second approver is needed
+
+slas:                                      # step targets; status SLA hours in flow.yaml use these
+  - {id: intimation,        label: Customer intimates the claim,  hours: 24,  from: loss,            basis: Insurer practice (IndusInd)}
+  - {id: surveyor_allocated, label: Surveyor allocated,           hours: 24,  from: claim_report,    basis: IRDAI (verified)}
+  - {id: survey_done,       label: Survey carried out,            hours: 48,  from: allocation,      basis: Insurer practice}
+  - {id: survey_report,     label: Survey report submitted,       hours: 360, from: allocation,      basis: IRDAI (verified)}
+  - {id: claim_decided,     label: Claim decided,                 hours: 168, from: survey_report,   basis: IRDAI (verified)}
+  - {id: payment_settled,   label: Payment settled,               working_days: 3, from: approval,   basis: POC sample}
+  - {id: grievance_resolved, label: Grievance resolved,           hours: 336, from: grievance,       basis: IRDAI (verified)}
+  - {id: grievance_window,  label: Grievance window after closure, days: 30, from: closure,          basis: POC sample}
+
+claim_types:
+  od: Own damage
+  theft: Theft
+  total_loss: Total loss
+  tp: Third party
+  pa: Personal accident
+
+mandatory_documents:                       # by claim type; all_types applies to every claim
+  all_types:
+    - {id: claim_form,    label: Claim form}
+    - {id: policy,        label: Policy copy}
+    - {id: rc,            label: Registration certificate (RC)}
+    - {id: dl,            label: Driver's licence (DL)}
+    - {id: id_address,    label: ID and address proof}
+  od:
+    - {id: damage_photos, label: Damage photos or video}
+    - {id: estimate,      label: Garage estimate}
+    - {id: repair_bills,  label: Repair bills and payment receipts, when: reimbursement}
+  theft:
+    - {id: fir,               label: FIR}
+    - {id: final_police_report, label: Final police report}
+    - {id: ntc,               label: Non-traceable certificate}
+    - {id: rto_ack,           label: RTO acknowledgement}
+    - {id: keys,              label: All original keys}
+    - {id: discharge_voucher, label: Signed discharge voucher}
+  total_loss:
+    - {id: damage_photos, label: Damage photos}
+    - {id: estimate,      label: Estimate}
+    - {id: rc_original,   label: RC original}
+    - {id: rto_forms,     label: RTO transfer forms}
+    - {id: form_35,       label: Form 35 with financier NOC, when: hypothecated}
+  tp:
+    - {id: fir,           label: FIR}
+    - {id: tp_details,    label: Third-party details and evidence}
+    - {id: court_notice,  label: Court or MACT notice, when: if_any}
+  pa:
+    - {id: fir,              label: FIR}
+    - {id: medical_report,   label: Medical or post-mortem report}
+    - {id: hospital_bills,   label: Hospital bills}
+    - {id: death_certificate, label: Death certificate, when: fatal}

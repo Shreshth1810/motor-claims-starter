@@ -1,0 +1,85 @@
+"""UI shell and API smoke tests: role picker, per-role nav, page access and the mock console."""
+import pytest
+from fastapi.testclient import TestClient
+
+from src.api.app import app
+from src.api.deps import format_inr
+from src.core.workflow import get_workflow
+
+
+@pytest.fixture
+def client(seeded):
+    with TestClient(app) as c:
+        yield c
+
+
+def _as(client, role):
+    r = client.post("/api/session/role", json={"role": role})
+    assert r.status_code == 200
+    return r.json()
+
+
+@pytest.mark.parametrize("role", list(get_workflow().roles))
+def test_every_role_gets_its_own_nav(client, role):
+    home = _as(client, role)["home"]
+    page = client.get(home)
+    assert page.status_code == 200
+    for item in get_workflow().roles[role]["nav"]:
+        assert f'href="{item["path"]}"' in page.text
+        assert client.get(item["path"]).status_code == 200
+
+
+def test_navs_differ_between_roles():
+    navs = {r: tuple(i["label"] for i in v["nav"]) for r, v in get_workflow().roles.items()}
+    assert len(set(navs.values())) == len(navs)
+
+
+def test_customer_cannot_open_internal_pages(client):
+    _as(client, "customer")
+    assert client.get("/claims").status_code == 403
+    assert client.get("/mock").status_code == 403
+    assert client.get("/api/claims").status_code == 403
+
+
+def test_unknown_role_refused(client):
+    assert client.post("/api/session/role", json={"role": "ceo"}).status_code == 400
+
+
+def test_mock_console_shows_seed_data(client):
+    _as(client, "claims_ops")
+    page = client.get("/mock")
+    assert page.status_code == 200
+    for text in ("PCP-2611001", "MH 02 DN 4521", "Speedline Motors", "Sai Ram Motor Garage", "SLA-MUM-098877",
+                 "expired", "lapsed", "Repeat claims"):
+        assert text in page.text
+    assert len(client.get("/api/mock/policies").json()) == 25
+
+
+def test_bank_outcome_forced_by_ops_only(client):
+    _as(client, "finance")
+    assert client.post("/api/mock/bank/next-outcome", json={"outcome": "failed"}).status_code == 403
+    _as(client, "claims_ops")
+    assert client.post("/api/mock/bank/next-outcome", json={"outcome": "failed"}).json() == {"outcome": "failed"}
+    assert client.get("/api/mock/bank/next-outcome").json() == {"outcome": "failed"}
+    assert client.post("/api/mock/bank/next-outcome", json={"outcome": "lost"}).status_code == 400
+
+
+def test_workspace_preview_and_real_claim(client):
+    _as(client, "claims_ops")
+    page = client.get("/claims/preview")
+    assert page.status_code == 200
+    assert page.text.count('class="step ') == 10
+    assert "Timeline &amp; audit" in page.text
+    assert "Move to Registered" in page.text
+    claim = get_workflow().open_claim({"claim_type": "od"}, "customer", "Rohan Mehta")
+    page = client.get(f"/claims/{claim['id']}")
+    assert page.status_code == 200 and "created" in page.text
+    detail = client.get(f"/api/claims/{claim['id']}").json()
+    assert detail["allowed_actions"] == ["registered"]
+    assert client.get("/claims/INT-NOPE").status_code == 404
+
+
+def test_format_inr():
+    assert format_inr(1250000) == "₹12,50,000"
+    assert format_inr(600) == "₹600"
+    assert format_inr(None) == "-"

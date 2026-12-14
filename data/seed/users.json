@@ -1,0 +1,14 @@
+[
+  {"id": "U-CUST", "name": "Rohan Mehta", "role": "customer", "title": "Policyholder (PCP-2611001)", "authority_level": null, "authority_limit": null, "linked": {"policy_no": "PCP-2611001", "mobile": "9876501001"}},
+  {"id": "U-CS", "name": "Anita Fernandes", "role": "customer_service", "title": "Customer service executive", "authority_level": null, "authority_limit": null, "linked": {}},
+  {"id": "U-OPS", "name": "Rahul Verma", "role": "claims_ops", "title": "Claims handler", "authority_level": "handler", "authority_limit": 50000, "linked": {}},
+  {"id": "U-OPS-SR", "name": "Shalini Menon", "role": "claims_ops", "title": "Senior claims handler", "authority_level": "senior_handler", "authority_limit": 200000, "linked": {}},
+  {"id": "U-OPS-MGR", "name": "Vivek Saxena", "role": "claims_ops", "title": "Claims manager", "authority_level": "claims_manager", "authority_limit": 1000000, "linked": {}},
+  {"id": "U-OPS-COM", "name": "Claims Committee", "role": "claims_ops", "title": "Claims committee (above Rs 10,00,000)", "authority_level": "claims_committee", "authority_limit": null, "linked": {}},
+  {"id": "U-SURV", "name": "Prakash Sawant", "role": "surveyor", "title": "Panel surveyor", "authority_level": null, "authority_limit": null, "linked": {"surveyor_id": "S-01"}},
+  {"id": "U-GARAGE", "name": "Speedline Motors", "role": "garage", "title": "Network garage", "authority_level": null, "authority_limit": null, "linked": {"garage_id": "G-01"}},
+  {"id": "U-SIU", "name": "Nikhil Rathore", "role": "siu", "title": "SIU investigator", "authority_level": null, "authority_limit": null, "linked": {}},
+  {"id": "U-LEGAL", "name": "Advocate Farida Khan", "role": "legal", "title": "Legal counsel", "authority_level": null, "authority_limit": null, "linked": {}},
+  {"id": "U-FIN", "name": "Suresh Agarwal", "role": "finance", "title": "Finance checker", "authority_level": "finance_checker", "authority_limit": 500000, "linked": {}},
+  {"id": "U-FIN-2", "name": "Meenakshi Sundaram", "role": "finance", "title": "Finance second approver", "authority_level": "finance_second_approver", "authority_limit": null, "linked": {}}
+]

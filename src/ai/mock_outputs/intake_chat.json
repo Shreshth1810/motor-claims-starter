@@ -1,0 +1,24 @@
+{
+  "reply": "Thank you, Mr Mehta. I'm sorry to hear about the accident. Is anyone hurt, and was any other vehicle or person involved?",
+  "language": "en",
+  "extracted": {
+    "loss_date": "2026-12-12",
+    "loss_time": "18:40",
+    "location": "Andheri-Kurla Road, Mumbai",
+    "description": "Rear-ended at a signal; front bumper and grille damaged after hitting the car ahead",
+    "vehicle_no": "MH 02 DN 4521",
+    "driver_name": "Rohan Mehta",
+    "driver_is_owner": true,
+    "injuries": null,
+    "third_party_involved": null,
+    "police_informed": false
+  },
+  "suggested_claim_type": "od",
+  "missing_fields": ["injuries", "third_party_involved"],
+  "complete": false,
+  "confidence": 0.86,
+  "reasons": [
+    "Damage is to the insured car only, from a collision: own damage",
+    "Date, place, vehicle number and driver were stated clearly"
+  ]
+}

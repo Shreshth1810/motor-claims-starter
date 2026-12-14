@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block content %}
+{% if claim.preview %}<div class="notice">Workspace preview: layout only. No claim is loaded.</div>{% endif %}
+
+<section class="claim-bar">
+  <div class="claim-id">
+    <small>Claim</small>
+    <strong>{{ claim.claim_no or claim.id }}</strong>
+  </div>
+  <div class="claim-meta"><small>Type</small><span>{{ claim.claim_type or '-' }}</span></div>
+  <div class="claim-meta"><small>Status</small><span class="status">{{ status_label }}</span></div>
+  <div class="claim-meta"><small>SLA</small><span>{% if sla_hours %}{{ sla_hours }} h in this status{% else %}-{% endif %}</span></div>
+  <div class="claim-meta"><small>Owner</small><span>{{ claim.owner or 'Unassigned' }}</span></div>
+  <div class="claim-meta"><small>Risk</small><span class="risk risk-{{ claim.risk_band or 'none' }}">{{ claim.risk_band or 'Not scored' }}</span></div>
+</section>
+
+<ol class="stepper" aria-label="Claim stages">
+  {% for s in stages %}
+  <li class="step step-{{ s.state }}"><span class="dot">{{ loop.index }}</span><span class="step-name">{{ s.name }}</span></li>
+  {% endfor %}
+</ol>
+
+<div class="workspace">
+  <section class="panel tabs-panel">
+    <div class="tabs" role="tablist">
+      {% for t in tabs %}
+      <button role="tab" class="tab {% if loop.first %}active{% endif %}" data-tab="tab-{{ loop.index }}"
+              aria-selected="{{ 'true' if loop.first else 'false' }}">{{ t }}</button>
+      {% endfor %}
+    </div>
+    {% for t in tabs %}
+    <div class="tab-body {% if not loop.first %}hidden{% endif %}" id="tab-{{ loop.index }}" role="tabpanel">
+      {% if t == "Timeline & audit" %}
+        {% if events %}
+        <ul class="timeline">
+          {% for e in events %}
+          <li><time>{{ e.at[:16].replace('T', ' ') }}</time>
+              <strong>{{ e.kind }}</strong>
+              {% if e.to_status %}<span>{{ e.from_status or '-' }} → {{ e.to_status }}</span>{% endif %}
+              <span class="muted">{{ e.actor_name }} ({{ e.actor_role }})</span></li>
+          {% endfor %}
+        </ul>
+        {% else %}<div class="empty"><span>No events yet.</span></div>{% endif %}
+      {% else %}
+        <div class="empty"><strong>{{ t }}</strong><span>Filled in as the cases that use this tab are built.</span></div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </section>
+
+  <aside class="panel ai-panel" aria-label="AI assist">
+    <h2>AI assist</h2>
+    {% if ai_results %}
+      {% for r in ai_results %}
+      <div class="ai-card">
+        <div class="ai-head"><strong>{{ r.task }}</strong><span class="muted">{{ (r.confidence * 100) | round | int }}% confidence</span></div>
+        <ul>{% for reason in r.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+        <div class="muted small">{{ r.model }} · {{ r.decision or 'awaiting decision' }}</div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty"><span>No AI output for this stage yet.</span></div>
+    {% endif %}
+    <div class="ai-actions">
+      <button class="btn" disabled title="Enabled from Case 1">Accept</button>
+      <button class="btn btn-ghost" disabled title="Enabled from Case 1">Override</button>
+    </div>
+    <p class="muted small">AI recommends. A named person accepts or overrides every output.</p>
+  </aside>
+</div>
+
+<footer class="action-bar">
+  <span class="muted">Actions for {{ role_label }}:</span>
+  {% for a in actions %}
+  <button class="btn {% if a.side %}btn-warn{% endif %}" disabled title="Enabled from Case 1">Move to {{ a.label }}</button>
+  {% else %}
+  <span class="muted">none in this status</span>
+  {% endfor %}
+</footer>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>My work queue</h1>
+  <p class="muted">Claims waiting for {{ role_label }}.</p>
+</div>
+<section class="panel">
+  <div class="chips">
+    <span class="muted">Statuses in this queue:</span>
+    {% for s in owned_statuses %}<span class="chip {% if s.side %}chip-side{% endif %}">{{ s.label }}</span>{% else %}<span class="muted">none</span>{% endfor %}
+  </div>
+  {% if claims %}
+  <table class="table">
+    <thead><tr><th>Claim</th><th>Type</th><th>Status</th><th>Stage</th><th>Updated</th></tr></thead>
+    <tbody>
+      {% for c in claims %}
+      <tr><td><a href="/claims/{{ c.id }}">{{ c.claim_no or c.id }}</a></td><td>{{ c.claim_type or '-' }}</td>
+          <td>{{ c.status }}</td><td>{{ c.stage }}</td><td>{{ c.updated_at[:16].replace('T', ' ') }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">
+    <strong>Nothing in your queue.</strong>
+    <span>Claims appear here once Case 1 lets you report and move them.</span>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
