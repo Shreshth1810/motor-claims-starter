@@ -198,3 +198,22 @@ def test_gate2_shortcut_refuses_outside_authority_before_accepting(s, monkeypatc
     assert claim["status"] == "in_adjudication"
     assert store.get_ai_result(claim["adjudication"]["ai_result_id"])["decision"] is None   # nothing accepted
     assert "Outside your approval authority" in s.c.get(f"/claims/{cid}").text or "Above your limit" in s.c.get(f"/claims/{cid}").text
+
+
+def test_a_replaced_rc_is_not_offered_or_blocking(s):
+    cid = _report(s)
+    first_rc = next(d for d in store.get_claim(cid)["documents"] if d["doc_type"] == "rc")
+    doc = store.get_claim(cid)                                   # the first RC failed its check...
+    for d in doc["documents"]:
+        if d["id"] == first_rc["id"]:
+            d["verdict"] = "fail"
+    store.save_claim(doc)
+    s.as_role("customer", EX["user_id"])                         # ...and the customer replaced it before ops looked
+    s.upload(f"/api/claims/{cid}/documents", "rc2.jpg", tiny_jpeg(), JPEG, doc_type="rc")
+    s.as_role("claims_ops")
+    page = s.c.get(f"/claims/{cid}").text
+    assert "Accept all 4 document checks and register" in page and "Failing ones stay for you" not in page
+    claim = s.post(f"/api/claims/{cid}/shortcut/register")
+    assert claim["status"] == "evidence_pending"
+    old = next(d for d in claim["documents"] if d["id"] == first_rc["id"])
+    assert old["decision"] is None                               # the replaced file was not accepted in anyone's name

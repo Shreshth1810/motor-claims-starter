@@ -14,6 +14,8 @@ the same way and every acceptance is recorded in the person's name:
 """
 from __future__ import annotations
 
+from pydantic import ValidationError
+
 from src.ai.provider import ProviderError
 from src.core import rules, store
 from src.services import adjudication, assessment, decisions, evidence, payment, registration, review, triage
@@ -27,8 +29,8 @@ def _auto(claim_id: str, actor: Actor, step: str, fn, *args) -> bool:
     try:
         fn(actor, claim_id, *args)
         return True
-    except (ProviderError, ServiceError) as exc:
-        event(claim_id, "auto_step_skipped", actor, {"step": step, "reason": str(exc)})
+    except (ProviderError, ServiceError, ValidationError) as exc:
+        event(claim_id, "auto_step_skipped", actor, {"step": step, "reason": f"{type(exc).__name__}: {exc}"[:300]})
         return False
 
 
@@ -43,14 +45,25 @@ def _accept(actor: Actor, result_id: str | None, what: str) -> None:
 
 # --- documents and registration -----------------------------------------------------------------
 
+def _counting(claim: dict) -> list[dict]:
+    """The documents that count, as the checklist sees them: for one-file types (RC, DL) only the newest upload;
+    a replaced file is neither offered for Accept all nor allowed to block registration."""
+    single = {spec["id"] for spec in rules.mandatory_documents(claim["claim_type"]) if not spec.get("multiple")}
+    newest = {}
+    for d in claim.get("documents", []):
+        if d["doc_type"] in single:
+            newest[d["doc_type"]] = d["id"]
+    return [d for d in claim.get("documents", []) if d["doc_type"] not in single or newest[d["doc_type"]] == d["id"]]
+
+
 def passing_documents(claim: dict) -> list[dict]:
-    """Documents whose AI check and rule checks passed and that nobody has decided yet."""
-    return [d for d in claim.get("documents", [])
+    """Documents that count, whose AI check and rule checks passed and that nobody has decided yet."""
+    return [d for d in _counting(claim)
             if d.get("ai_result_id") and d.get("decision") is None and d.get("verdict") == "pass"]
 
 
 def undecided_failing(claim: dict) -> list[dict]:
-    return [d for d in claim.get("documents", [])
+    return [d for d in _counting(claim)
             if d.get("ai_result_id") and d.get("decision") is None and d.get("verdict") != "pass"]
 
 
