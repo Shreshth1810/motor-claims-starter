@@ -45,7 +45,7 @@
     <div>Suggested type: <strong>{{ o.suggested_claim_type }}</strong></div>
   {% endif %}
   <ul class="tight small">{% for reason in r.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
-  <div class="muted small">{{ r.model }} · {{ r.id }}</div>
+  <div class="muted small">{{ r.model }}, {{ r.id }}</div>
   {% if r.decision %}
     <div class="decision decision-{{ r.decision }}">{{ r.decision }} by {{ r.decided_by }}{% if r.decision_note %}: {{ r.decision_note }}{% endif %}</div>
   {% elif show_buttons and r.can_decide %}

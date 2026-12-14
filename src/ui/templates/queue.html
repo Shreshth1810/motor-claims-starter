@@ -11,18 +11,17 @@
   </div>
   {% if claims %}
   <table class="table">
-    <thead><tr><th>Claim</th><th>Type</th><th>Status</th><th>Stage</th><th>Updated</th></tr></thead>
+    <thead><tr><th>Claim</th><th>Vehicle</th><th>Policyholder</th><th>Type</th><th>Status</th><th>Stage</th><th>Updated</th></tr></thead>
     <tbody>
       {% for c in claims %}
-      <tr><td><a href="/claims/{{ c.id }}">{{ c.claim_no or c.id }}</a></td><td>{{ c.claim_type or '-' }}</td>
-          <td>{{ c.status }}</td><td>{{ c.stage }}</td><td>{{ c.updated_at[:16].replace('T', ' ') }}</td></tr>
+      <tr><td><a href="/claims/{{ c.id }}"><strong>{{ c.claim_no or c.id }}</strong></a></td><td>{% if c.vehicle %}<span class="plate">{{ c.vehicle.reg_no }}</span>{% else %}-{% endif %}</td><td>{{ (c.policy or {}).holder_name or '-' }}</td><td>{{ (c.claim_type or '-')|upper }}</td><td><span class="status">{{ c.status_label }}</span></td><td>{{ c.stage }}</td><td class="nowrap">{{ c.updated_at[:16].replace('T', ' ') }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
   {% else %}
   <div class="empty">
     <strong>Nothing in your queue.</strong>
-    <span>Claims appear here once Case 1 lets you report and move them.</span>
+    <span>Claims land here when they reach a status your role handles.</span>
   </div>
   {% endif %}
 </section>

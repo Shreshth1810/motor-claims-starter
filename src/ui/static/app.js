@@ -42,7 +42,7 @@
   }
 
   function inr(n) {
-    return "Rs " + Number(n).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    return "\u20b9" + Number(n).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   }
 
   function parseData(node, key, fallback) {

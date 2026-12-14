@@ -6,7 +6,7 @@
   <table class="table">
     <thead><tr><th>Claim</th><th>Vehicle</th><th>Loss date</th><th>Status</th><th>Updated</th></tr></thead>
     <tbody>{% for c in claims %}
-      <tr><td><a href="/tracker?claim={{ c.id }}">{{ c.claim_no or c.id }}</a></td><td>{{ c.vehicle }}</td><td>{{ c.loss_date }}</td>
+      <tr><td><a href="/tracker?claim={{ c.id }}">{{ c.claim_no or c.id }}</a></td><td><span class="plate">{{ c.vehicle }}</span></td><td>{{ c.loss_date }}</td>
           <td><span class="status">{{ c.status_label }}</span></td><td>{{ c.updated_at[:16].replace('T', ' ') }}</td></tr>{% endfor %}
     </tbody>
   </table>

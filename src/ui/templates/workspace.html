@@ -9,23 +9,23 @@
 
 <section class="claim-bar">
   <div class="claim-id"><small>Claim</small><strong>{{ claim.claim_no or claim.id }}</strong>
-    {% if claim.claim_no %}<span class="muted small">{{ claim.id }}</span>{% endif %}</div>
-  <div class="claim-meta"><small>Type</small><span>{{ (claim.claim_type or '-')|upper }}{% if claim.sub_type %} · {{ claim.sub_type }}{% endif %}</span></div>
+    <span class="muted">{% if claim.vehicle %}{{ claim.vehicle.make }} {{ claim.vehicle.model }}, {{ claim.policy.holder_name }}{% endif %}{% if claim.claim_no %} ({{ claim.id }}){% endif %}</span></div>
+  {% if claim.vehicle %}<div class="claim-meta"><small>Vehicle</small><span class="plate">{{ claim.vehicle.reg_no }}</span></div>{% endif %}
+  <div class="claim-meta"><small>Type</small><span>{{ (claim.claim_type or '-')|upper }}{% if claim.sub_type %}, {{ claim.sub_type }}{% endif %}</span></div>
   <div class="claim-meta"><small>Status</small><span class="status">{{ status_label }}</span></div>
   <div class="claim-meta"><small>SLA</small><span>{% if sla.status_due_at %}due {{ sla.status_due_at[:16].replace('T', ' ') }}{% elif sla.started_at %}clock started {{ sla.started_at[:10] }}{% else %}-{% endif %}</span></div>
   <div class="claim-meta"><small>Owner</small><span>{{ claim.owner or 'Unassigned' }}</span></div>
-  <div class="claim-meta"><small>Risk</small><span class="risk risk-{{ claim.risk_band or 'none' }}">{% if claim.risk_band %}{{ claim.risk_band }} ({{ claim.risk_score }}){% else %}Not scored{% endif %}</span></div>
-  {% if claim.vehicle %}<div class="claim-meta"><small>Vehicle</small><span>{{ claim.vehicle.reg_no }}</span></div>{% endif %}
+  <div class="claim-meta"><small>Risk</small><span class="risk risk-{{ claim.risk_band or 'none' }}">{% if claim.risk_band %}{{ claim.risk_band|capitalize }} ({{ claim.risk_score }}){% else %}Not scored{% endif %}</span></div>
 </section>
 
 <ol class="stepper" aria-label="Claim stages">
   {% for s in stages %}<li class="step step-{{ s.state }}"><span class="dot">{{ loop.index }}</span><span class="step-name">{{ s.name }}</span></li>{% endfor %}
 </ol>
 
-<div class="workspace">
+<div class="workspace{% if role == 'garage' %} no-rail{% endif %}">
   <section class="panel tabs-panel">
     <div class="tabs" role="tablist" data-default-tab="{{ default_tab }}">
-      {% for t in tabs %}<button role="tab" class="tab" data-tab="tab-{{ loop.index }}" data-name="{{ t }}" aria-selected="false">{{ t }}</button>{% endfor %}
+      {% for t in tabs %}<button role="tab" class="tab" data-tab="tab-{{ loop.index }}" data-name="{{ t }}" title="{{ t }}" aria-selected="false">{{ t.split(' (')[0] }}</button>{% endfor %}
     </div>
 
     {% for t in tabs %}
@@ -56,7 +56,7 @@
             <dt>Driver</dt><dd>{{ claim.driver.name }}{% if claim.driver.is_owner %} (owner){% endif %}
               {% if claim.driver.dl_no %}<br><span class="muted small">DL {{ claim.driver.dl_no }}, valid to {{ claim.driver.dl_valid_to }}</span>
                 <span class="badge badge-{{ 'settled' if claim.driver.dl_valid else 'failed' }}">{{ 'valid on loss date' if claim.driver.dl_valid else 'not valid' }}</span>{% endif %}</dd>
-            <dt>Garage</dt><dd>{{ claim.garage.name }} ({{ claim.garage.city }}) · {{ 'network, cashless' if claim.garage.network else 'non-network' }}</dd>
+            <dt>Garage</dt><dd>{{ claim.garage.name }} ({{ claim.garage.city }}), {{ 'network, cashless' if claim.garage.network else 'non-network' }}</dd>
           </dl>
         </div>
       </div>
@@ -73,7 +73,7 @@
             </dl>
           </div>
           <div>
-            <div class="score score-{{ triage.risk.band }}"><strong>{{ triage.risk.score }}</strong><span>{{ triage.risk.band }} risk</span></div>
+            <div class="score score-{{ triage.risk.band }}"><strong>{{ triage.risk.score }}</strong><span>{{ triage.risk.band|capitalize }} risk</span></div>
             <table class="table compact"><thead><tr><th>Fraud signal</th><th class="num">Weight</th></tr></thead>
               <tbody>{% for c in triage.risk.contributions %}<tr><td>{{ c.label }}</td><td class="num">+{{ c.weight }}</td></tr>
                 {% else %}<tr><td colspan="2" class="muted">No signals fired</td></tr>{% endfor %}
@@ -88,8 +88,8 @@
     {% elif t == "Policy & coverage" %}
       <div class="grid2">
         <dl class="facts">
-          <dt>Policy</dt><dd>{{ claim.policy.policy_no }} · {{ claim.policy.product }}</dd>
-          <dt>Holder</dt><dd>{{ claim.policy.holder_name }} · {{ claim.policy.mobile }}</dd>
+          <dt>Policy</dt><dd>{{ claim.policy.policy_no }}, {{ claim.policy.product }}</dd>
+          <dt>Holder</dt><dd>{{ claim.policy.holder_name }}, {{ claim.policy.mobile }}</dd>
           <dt>Period</dt><dd>{{ claim.policy.start_date }} to {{ claim.policy.end_date }}</dd>
           <dt>IDV</dt><dd>{{ claim.policy.idv|inr }}</dd>
           <dt>NCB</dt><dd>{{ claim.policy.ncb_pct }}%{% if claim.closure %} → {{ claim.closure.ncb_to }}% at renewal{% endif %}</dd>
@@ -97,8 +97,8 @@
           <dt>Voluntary deductible</dt><dd>{{ claim.policy.voluntary_deductible|inr if claim.policy.voluntary_deductible else 'none' }}</dd>
         </dl>
         <dl class="facts">
-          <dt>Vehicle</dt><dd>{{ claim.vehicle.reg_no }} · {{ claim.vehicle.make }} {{ claim.vehicle.model }} {{ claim.vehicle.variant }}</dd>
-          <dt>Body / fuel / cc</dt><dd>{{ claim.vehicle.body_type }} · {{ claim.vehicle.fuel }} · {{ claim.vehicle.engine_cc }} cc</dd>
+          <dt>Vehicle</dt><dd>{{ claim.vehicle.reg_no }}, {{ claim.vehicle.make }} {{ claim.vehicle.model }} {{ claim.vehicle.variant }}</dd>
+          <dt>Body / fuel / cc</dt><dd>{{ claim.vehicle.body_type }}, {{ claim.vehicle.fuel }}, {{ claim.vehicle.engine_cc }} cc</dd>
           <dt>Registered</dt><dd>{{ claim.vehicle.registration_date }}</dd>
           <dt>Chassis / engine</dt><dd>{{ claim.vehicle.chassis_no }} / {{ claim.vehicle.engine_no }}</dd>
           <dt>Financier</dt><dd>{{ claim.vehicle.financier or 'none' }}</dd>
@@ -116,7 +116,7 @@
       {% if documents %}
       <table class="table compact"><thead><tr><th>Type</th><th>File</th><th>AI check</th><th>Rules</th><th>Result</th><th></th></tr></thead>
         <tbody>{% for d in documents %}{% set r = ai_by_id.get(d.ai_result_id) %}
-          <tr><td>{{ d.label }}<br><span class="muted small">{{ d.uploaded_by.name }} · {{ d.source }}</span></td>
+          <tr><td>{{ d.label }}<br><span class="muted small">{{ d.uploaded_by.name }}, {{ d.source }}</span></td>
             <td><a href="/api/claims/{{ claim.id }}/documents/{{ d.id }}/file" target="_blank">{{ d.filename }}</a></td>
             <td>{% if d.ai_check %}{{ d.ai_verdict }} <span class="muted small">{{ ((d.ai_confidence or 0) * 100)|round|int }}%</span>
                 {% for q in d.quality_issues or [] %}<br><span class="small">{{ q }}</span>{% endfor %}{% else %}<span class="muted">no AI check</span>{% endif %}</td>
@@ -130,7 +130,7 @@
 
     {% elif t == "Survey" %}
       {% if route %}
-        <p><strong>{{ route.label }}</strong> · inspection type {{ route.inspection_type }} · <span class="badge badge-{{ 'settled' if route.status == 'completed' else 'pending' }}">{{ route.status }}</span></p>
+        <p><strong>{{ route.label }}</strong>, inspection type {{ route.inspection_type }}, <span class="badge badge-{{ 'settled' if route.status == 'completed' else 'pending' }}">{{ route.status }}</span></p>
         {% if can_edit_findings %}
           <h3>Damaged parts (AI suggestion, correct as needed)</h3>
           <p class="muted small">Pick each part from the parts catalogue so the estimate can be compared line by line. Accepting the list unchanged accepts the AI result; any change is recorded as an override.</p>
@@ -149,7 +149,7 @@
     {% elif t == "Assessment & repair" %}
       {% if can_estimate %}
         <h3>{{ 'Revise' if estimate else 'Build' }} the estimate</h3>
-        <p class="muted small">Parts are priced from the parts catalogue for a {{ claim.vehicle.body_type }}; labour at {{ claim.garage.labour_rate_per_hour|inr }} per hour; GST 18%.</p>
+        <p class="muted small">Parts are priced from the parts catalogue for a {{ claim.vehicle.body_type }}; labour at {{ claim.garage.labour_rate_per_hour|inr }} per hour; GST {{ (gst_rate * 100)|round|int }}%.</p>
         <div id="estimate-builder" data-api="/api/claims/{{ claim.id }}/estimate" data-catalogue='{{ catalogue_json }}'
              data-labour-rate="{{ claim.garage.labour_rate_per_hour }}" data-gst-rate="{{ gst_rate }}" data-existing='{{ (estimate.lines if estimate else [])|tojson }}'></div>
         <div class="row-actions"><button class="btn btn-ghost" data-add="part" type="button">Add part</button>
@@ -161,7 +161,7 @@
       {% if estimate %}
         <h3>Garage estimate {{ estimate.id }} <span class="muted small">by {{ estimate.submitted_by }}, {{ estimate.submitted_at[:16].replace('T', ' ') }}</span></h3>
         {{ lines_table(estimate.lines) }}
-        <p class="right">Subtotal {{ estimate.totals.subtotal|inr }} · GST {{ estimate.totals.gst|inr }} · <strong>Total {{ estimate.totals.total|inr }}</strong></p>
+        <p class="right">Subtotal {{ estimate.totals.subtotal|inr }}, GST {{ estimate.totals.gst|inr }}, <strong>Total {{ estimate.totals.total|inr }}</strong></p>
       {% elif not can_estimate %}<div class="empty"><span>No garage estimate yet.</span></div>{% endif %}
       {% if comparison and role != "garage" %}
         <h3>Estimate against damage findings</h3>
@@ -219,7 +219,7 @@
             <span class="badge badge-{{ 'settled' if p.status == 'settled' else 'pending' }}">{{ p.status }}</span>
             {% if p.reconciled %}<span class="badge badge-settled">reconciled</span>{% endif %}
             {% if p.txn_ref %}<span class="muted small">txn {{ p.txn_ref }}</span>{% endif %}</div>
-          <ol class="history">{% for h in p.history %}<li>{{ h.to }} · {{ h.by }} ({{ h.role }}) · {{ h.at[11:16] }}</li>{% endfor %}</ol>
+          <ol class="history">{% for h in p.history %}<li>{{ h.to }}, {{ h.by }} ({{ h.role }}), {{ h.at[11:16] }}</li>{% endfor %}</ol>
           {% if p.checks %}<div class="muted small">Checks: {% for k, v in p.checks.items() %}{{ k.replace('_', ' ') }} {{ '✓' if v else '✗' }}{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
         </div>
         {% endfor %}
@@ -240,6 +240,7 @@
     {% endfor %}
   </section>
 
+  {% if role != 'garage' %}
   <aside class="panel ai-panel" aria-label="AI assist">
     <h2>AI assist</h2>
     {% if current_ai %}{{ ai_card(current_ai) }}{% else %}<div class="empty"><span>No AI output for this stage yet.</span></div>{% endif %}
@@ -250,6 +251,7 @@
     {% endif %}
     <p class="muted small">AI recommends. A named person accepts or overrides every output. AI never moves the claim.</p>
   </aside>
+  {% endif %}
 </div>
 
 <footer class="action-bar">

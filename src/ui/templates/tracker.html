@@ -6,16 +6,16 @@
 {% else %}
 <div class="page-head">
   <h1>Claim {{ t.claim_no or t.id }}</h1>
-  <p class="muted">{{ t.vehicle.make }} {{ t.vehicle.model }} {{ t.vehicle.reg_no }} · loss on {{ t.loss.date }} · {{ t.garage.name }}</p>
+  <p class="muted"><span class="plate">{{ t.vehicle.reg_no }}</span> {{ t.vehicle.make }} {{ t.vehicle.model }}, damaged on {{ t.loss.date }}, at {{ t.garage.name }} for repair</p>
   {% if mine|length > 1 %}<p class="small">Other claims: {% for c in mine %}{% if c.id != t.id %}<a href="/tracker?claim={{ c.id }}">{{ c.claim_no or c.id }}</a> {% endif %}{% endfor %}</p>{% endif %}
 </div>
 <ol class="stepper" aria-label="Claim stages">
   {% for s in t.stages %}<li class="step step-{{ s.state }}"><span class="dot">{{ loop.index }}</span><span class="step-name">{{ s.name }}</span></li>{% endfor %}
 </ol>
-<section class="panel">
-  <h2><span class="status">{{ t.status_label }}</span></h2>
+<section class="panel tracker-now" aria-live="polite">
+  <span class="status">{{ t.status_label }}</span>
   <p>{{ t.message }}</p>
-  {% if t.customer_share %}<p>Your share of the repair bill (depreciation, GST on it and the deductible): <strong>{{ t.customer_share|inr }}</strong>, paid to the garage.</p>{% endif %}
+  {% if t.customer_share %}<p class="share">Your share of the repair bill is <strong>{{ t.customer_share|inr }}</strong>, paid to the garage when you collect the car. It covers depreciation on parts, GST on it and the deductible.</p>{% endif %}
 </section>
 
 <section class="panel">
