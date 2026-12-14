@@ -1,15 +1,20 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="page-head">
+<section class="hero">
   <h1>Who are you acting as?</h1>
-  <p class="muted">Each person below is a demo user. Pick one to see the claim from their side. You can switch at any time
-    from the top bar. The card marked <strong>Next step</strong> is the person who has to act now.</p>
-</div>
+  <p>Each person below is a demo user. Pick one to see the claim from their side; you can switch at any time from the
+    sidebar or the top bar. The card marked <strong>Next step</strong> is the person who has to act now.</p>
+  <div class="hero-facts">
+    {% if guide.claim %}<span class="hero-fact">Claim in progress: <strong>{{ guide.claim.ref }}</strong>, {{ guide.claim.status_label }}</span>
+    {% else %}<span class="hero-fact">No claim yet: start as the customer and report one</span>{% endif %}
+    <span class="hero-fact">All data synthetic, all external systems mocked</span>
+  </div>
+</section>
 
 <h2 class="section-title">In the Case 1 journey</h2>
 <div class="role-grid">
   {% for c in cards if c.in_case1 %}
-  <button type="button" class="role-card guide-go{% if c.next %} has-next{% endif %}{% if c.id == role %} current{% endif %}"
+  <button type="button" class="role-card role-{{ c.id }} guide-go{% if c.next %} has-next{% endif %}{% if c.id == role %} current{% endif %}"
           data-role="{{ c.id }}" data-href="{{ c.href }}">
     <span class="role-card-top">
       <span class="avatar">{{ c.name[:1] }}</span>
@@ -26,7 +31,7 @@
 <h2 class="section-title">Other roles <span class="muted small">(their journeys arrive in later cases)</span></h2>
 <div class="role-grid compact">
   {% for c in cards if not c.in_case1 %}
-  <button type="button" class="role-card guide-go{% if c.next %} has-next{% endif %}{% if c.id == role %} current{% endif %}"
+  <button type="button" class="role-card role-{{ c.id }} guide-go{% if c.next %} has-next{% endif %}{% if c.id == role %} current{% endif %}"
           data-role="{{ c.id }}" data-href="{{ c.href }}">
     <span class="role-card-top">
       <span class="avatar">{{ c.name[:1] }}</span>

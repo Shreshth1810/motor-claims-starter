@@ -4,11 +4,13 @@
 <div class="page-head"><h1>Claim tracker</h1></div>
 <section class="panel"><div class="empty"><strong>No claims to track.</strong><span><a href="/report">Report a claim</a></span></div></section>
 {% else %}
-<div class="page-head">
-  <h1>Claim {{ t.claim_no or t.id }}</h1>
-  <p class="muted"><span class="plate">{{ t.vehicle.reg_no }}</span> {{ t.vehicle.make }} {{ t.vehicle.model }}, damaged on {{ t.loss.date }}, at {{ t.garage.name }} for repair</p>
-  {% if mine|length > 1 %}<p class="small">Other claims: {% for c in mine %}{% if c.id != t.id %}<a href="/tracker?claim={{ c.id }}">{{ c.claim_no or c.id }}</a> {% endif %}{% endfor %}</p>{% endif %}
-</div>
+<section class="claim-bar">
+  <div class="claim-id"><small>Your claim</small><strong>{{ t.claim_no or t.id }}</strong>
+    <span class="muted">{{ t.vehicle.make }} {{ t.vehicle.model }}, damaged on {{ t.loss.date }}, at {{ t.garage.name }} for repair</span></div>
+  <div class="claim-meta"><small>Vehicle</small><span class="plate">{{ t.vehicle.reg_no }}</span></div>
+  <div class="claim-meta"><small>Status</small><span class="status">{{ t.status_label }}</span></div>
+</section>
+{% if mine|length > 1 %}<p class="small">Other claims: {% for c in mine %}{% if c.id != t.id %}<a href="/tracker?claim={{ c.id }}">{{ c.claim_no or c.id }}</a> {% endif %}{% endfor %}</p>{% endif %}
 <ol class="stepper" aria-label="Claim stages">
   {% for s in t.stages %}<li class="step step-{{ s.state }}"><span class="dot">{{ loop.index }}</span><span class="step-name">{{ s.name }}</span></li>{% endfor %}
 </ol>

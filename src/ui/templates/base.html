@@ -6,7 +6,7 @@
   <title>{{ title }} | {{ app_name }}</title>
   <link rel="stylesheet" href="/static/app.css">
 </head>
-<body>
+<body class="role-{{ role }}">
   <div class="layout">
     <nav class="sidenav" aria-label="Main">
       <a class="brand" href="/" title="Choose a role">
@@ -59,7 +59,7 @@
           </div>
           {% for s in guide.steps %}
           {% set here = s.mine and path == s.href.split('?')[0] %}
-          <div class="guide-step{% if s.mine %} mine{% endif %}">
+          <div class="guide-step role-{{ s.role }}{% if s.mine %} mine{% endif %}">
             <div class="guide-who"><strong>{{ s.role_label }}</strong><span class="muted small">{{ s.person }}{% if s.mine %}, that's you{% endif %}</span></div>
             <div class="guide-what">{{ s.what }}<div class="muted small">Where: {{ s.where }}</div></div>
             <div class="guide-go-wrap">
