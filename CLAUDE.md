@@ -97,7 +97,7 @@ Update this section at the end of every milestone or case.
   digital review (AI parts list, ops accepts or corrects), Gate 1 scope with depreciation, 18% GST and deductible,
   repair and invoice match, Gate 2 within the handler's authority, maker-checker payment through the mock bank,
   reconciliation, closure (settlement notice, CMS closed, NCB reset). Screens: customer report/my claims/tracker,
-  garage jobs, finance payment queue and reconciliation, the claim workspace tabs and action bar. 200 tests
+  garage jobs, finance payment queue and reconciliation, the claim workspace tabs and action bar. 204 tests
   passing offline, including `tests/cases/test_case_01_happy_path.py` (it also renders every role's screens at
   every stage).
 - Next: Case 2.
@@ -146,6 +146,15 @@ After Case 1, before Case 2 (14 Dec 2026):
 - Claims ops sidebar "Remove claims" (demo housekeeping): takes a practice claim off every list (queues, Claims,
   Jobs, My claims, guide, registration duplicate check, finance lists) by marking the claim doc `removed` and
   adding a `removed_from_lists` event. Nothing is deleted; the append-only audit trail is untouched.
+- Fewer clicks for claims ops (user request; `src/services/shortcuts.py`, statuses and transitions unchanged): combined
+  buttons accept the AI result in the person's name and take the decision in one click (accept all documents and
+  register; send to triage; accept the risk explanation and route; accept the parts list and approve the scope when it
+  matches the estimate; match the invoice and send to adjudication; accept the summary and approve within authority).
+  After a person's action, the next AI or system step runs on its own (triage, damage analysis, admissibility summary,
+  preparing the payment); it never moves the status. If it fails, an `auto_step_skipped` event is written and the
+  old single-step button comes back. The Documents tab has "Accept all passing checks"; failing checks stay one by
+  one. The single-step endpoints are kept. Case 1 needs 7 claims-ops clicks instead of 19
+  (`tests/cases/test_case_01_shortcuts.py`).
 
 Open after Case 1:
 - Live Gemini still not run (no key). The Gemini AI test waits for KPMG to confirm sample images may be sent.

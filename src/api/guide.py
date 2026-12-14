@@ -55,9 +55,19 @@ def steps_for(claim: dict | None) -> list[dict]:
         if redo:
             out.append(_step("customer", "Upload a new " + ", ".join(redo) + ": claims operations did not accept it.",
                              "Claim tracker, Documents: pick the type, choose the file, Upload", tracker))
-        if any(i["status"] == "awaiting review" for i in items):
+        if any(i["status"] == "awaiting review" for i in items) and not redo:
+            from src.services import shortcuts  # local: guide is imported by views, which imports shortcuts
+            if shortcuts.undecided_failing(claim):
+                out.append(ops("Verify the customer's documents: an AI check failed, accept or override it.",
+                               "Claim page, Documents tab: Accept or Override on the failing file", "Documents"))
+            else:
+                out.append(ops("Verify the customer's documents and register the claim (policy lookup, claim "
+                               "number). The garage is then asked for the estimate.",
+                               "Claim page, Documents tab to check them, then bottom bar: Accept all and register",
+                               "Documents"))
+        elif any(i["status"] == "awaiting review" for i in items):
             out.append(ops("Verify the customer's documents: accept or override each AI check.",
-                           "Claim page, Documents tab: Accept or Override on each file", "Documents"))
+                           "Claim page, Documents tab: Accept all, or Accept or Override on each file", "Documents"))
         if not out:
             out.append(ops("Documents verified: register the claim (policy lookup, claim number). The garage "
                            "is then asked for the estimate.", "Claim page, bottom bar: Register claim", "Documents"))
@@ -76,10 +86,10 @@ def steps_for(claim: dict | None) -> list[dict]:
         waiting = [i["label"] for i in items if i["status"] == "awaiting review"]
         if waiting:
             out.append(ops("Check the AI document checks and accept or override each one.",
-                           "Claim page, Documents tab: Accept or Override on each file", "Documents"))
+                           "Claim page, Documents tab: Accept all, or Accept or Override on each file", "Documents"))
         if not out:
-            out.append(ops("All documents are in: send the claim to triage.",
-                           "Claim page, bottom bar: Send to triage", "Documents"))
+            out.append(ops("All documents are in: send the claim to triage (the rules score it and the AI "
+                           "explains straight away).", "Claim page, bottom bar: Send to triage", "Documents"))
         return out
     if st == "under_triage":
         tri = claim.get("triage")
@@ -88,14 +98,21 @@ def steps_for(claim: dict | None) -> list[dict]:
                         "Claim page, bottom bar: Run triage", "Summary")]
         ai = store.get_ai_result(tri["ai_result_id"])
         if not (ai and ai["decision"]):
-            return [ops("Read the AI's risk explanation and accept or override it.",
-                        "Claim page, AI assist panel on the right: Accept", "Summary")]
+            return [ops("Read the AI's risk explanation, then accept it and route the claim in one click "
+                        "(or Override it in the AI panel).",
+                        "Claim page, bottom bar: Accept AI risk explanation and route", "Summary")]
         return [ops("Confirm the claim type and route.", "Claim page, bottom bar: Confirm OD and route", "Summary")]
     if st == "in_review":
         route = next((r for r in claim["review"]["routes"] if r["route"] == "digital"), {})
         if not route.get("ai_result_id"):
             return [ops("Run the AI damage analysis on the photos and video.",
                         "Claim page, bottom bar: Analyse damage", "Survey")]
+        from src.services import shortcuts
+        if shortcuts.findings_match_estimate(claim):
+            return [ops("Check the AI's damaged-parts list against the estimate, then accept it and approve "
+                        "the repair scope (Gate 1).",
+                        "Claim page, Survey tab to check, then bottom bar: Accept parts list and approve repair scope",
+                        "Survey")]
         return [ops("Check the AI's damaged-parts list, correct it if needed, and accept it.",
                     "Claim page, Survey tab: Accept findings and complete review", "Survey")]
     if st == "in_assessment":
@@ -114,8 +131,9 @@ def steps_for(claim: dict | None) -> list[dict]:
             what = ("Upload " + ", ".join(needed) + ", then submit the final invoice.") if needed \
                 else "Submit the final invoice."
             return [garage(what, "Jobs, open the claim, Assessment & repair tab, then bottom bar: Submit final invoice")]
-        return [ops("Match the garage's invoice to the approved scope.",
-                    "Claim page, bottom bar: Match invoice to approved scope", GARAGE_TAB)]
+        return [ops("Match the garage's invoice to the approved scope and send the claim to adjudication "
+                    "(the AI summary is prepared straight away).",
+                    "Claim page, bottom bar: Match invoice and send to adjudication", GARAGE_TAB)]
     if st == "assessed":
         return [ops("Send the claim to adjudication.", "Claim page, bottom bar: Send to adjudication", "Adjudication")]
     if st == "in_adjudication":
@@ -125,8 +143,9 @@ def steps_for(claim: dict | None) -> list[dict]:
                         "Claim page, bottom bar: Get AI admissibility summary", "Adjudication")]
         ai = store.get_ai_result(adj["ai_result_id"])
         if not (ai and ai["decision"]):
-            return [ops("Read the AI summary and accept or override it.",
-                        "Claim page, AI assist panel on the right: Accept", "Adjudication")]
+            return [ops("Read the AI admissibility summary, then accept it and approve the amount within your "
+                        "authority (Gate 2); the payment is prepared for finance straight away.",
+                        "Claim page, bottom bar: Accept AI summary and approve (Gate 2)", "Adjudication")]
         return [ops("Approve the claim amount within your authority (Gate 2).",
                     "Claim page, bottom bar: Approve (Gate 2)", "Adjudication")]
     if st == "payment_in_progress":

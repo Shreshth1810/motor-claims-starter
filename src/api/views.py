@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import json
 
-from src.core import store
+from src.core import rules, store
 from src.core.config import flow_config, rules_config
 from src.core.workflow import get_workflow
-from src.services import assessment, evidence
+from src.services import assessment, evidence, shortcuts
 from src.services.common import Actor, can_view
 from src.services.evidence import current_estimate
 
@@ -26,13 +26,25 @@ def actions(claim: dict, actor: Actor) -> list[dict]:
     base = f"/api/claims/{cid}"
     out: list[dict] = []
     if role == "claims_ops":
+        # Combined actions first (accept the AI and decide in one click; AI steps then run automatically). The
+        # single-step buttons appear only as fallbacks, e.g. when an automatic AI run failed.
         if st == "registered":
+            failing = shortcuts.undecided_failing(claim)
             ready, gaps = evidence.customer_documents_ready(claim)
-            out.append(_action("Register claim (PAS lookup, CMS number)", f"{base}/register", {"by": "vehicle_no"},
-                               enabled=ready, hint=None if ready else "Verify the documents first: " + "; ".join(gaps)))
+            if failing:
+                out.append(_action("Accept all and register", f"{base}/shortcut/register", enabled=False,
+                                   hint="Look at the failing document(s) in the Documents tab first: "
+                                        + ", ".join(d["label"] for d in failing), tab="Documents"))
+            elif ready:
+                out.append(_action("Register claim (PAS lookup, CMS number)", f"{base}/register", {"by": "vehicle_no"}))
+            else:
+                passing = shortcuts.passing_documents(claim)
+                out.append(_action(f"Accept all {len(passing)} document checks and register" if passing
+                                   else "Register claim", f"{base}/shortcut/register", enabled=bool(passing),
+                                   hint=None if passing else "Verify the documents first: " + "; ".join(gaps)))
         elif st == "evidence_pending":
             ready, gaps = evidence.evidence_ready(claim)
-            out.append(_action("Send to triage", f"{base}/evidence/complete", enabled=ready,
+            out.append(_action("Send to triage (runs triage)", f"{base}/shortcut/triage", enabled=ready,
                                hint=None if ready else "Waiting for: " + "; ".join(gaps)))
         elif st == "under_triage":
             tri = claim.get("triage")
@@ -40,17 +52,21 @@ def actions(claim: dict, actor: Actor) -> list[dict]:
                 out.append(_action("Run triage (rules + AI explanation)", f"{base}/triage/run"))
             else:
                 ai = store.get_ai_result(tri["ai_result_id"])
-                routes = tri["route"]["routes"]
-                out.append(_action(f"Confirm OD and route: {', '.join(routes)}", f"{base}/triage/confirm",
-                                   {"claim_type": claim["claim_type"], "routes": routes},
-                                   enabled=bool(ai and ai["decision"]),
-                                   hint=None if ai and ai["decision"] else "Accept or override the risk explanation first"))
+                routes = ", ".join(tri["route"]["routes"])
+                decided = bool(ai and ai["decision"])
+                label = f"Confirm OD and route: {routes}" if decided else f"Accept AI risk explanation and route: {routes}"
+                out.append(_action(label, f"{base}/shortcut/route"))
         elif st == "in_review":
             route = next((r for r in claim["review"]["routes"] if r["route"] == "digital"), None)
             if route and not route.get("ai_result_id"):
                 out.append(_action("Analyse damage (AI)", f"{base}/review/analyse"))
             elif route:
-                out.append(_action("Review the parts list in the Survey tab", "", tab="Survey", kind="link"))
+                if shortcuts.findings_match_estimate(claim):
+                    share = (assessment.scope_preview(claim) or {}).get("insurer_share")
+                    out.append(_action("Accept parts list and approve repair scope (Gate 1"
+                                       + (f", insurer pays {share:,.2f})" if share is not None else ")"),
+                                       f"{base}/shortcut/scope"))
+                out.append(_action("Check or correct the parts list in the Survey tab", "", tab="Survey", kind="link"))
         elif st == "in_assessment":
             est = current_estimate(claim)
             issues = [r for r in assessment.comparison(claim) if not r["ok"]]
@@ -59,8 +75,8 @@ def actions(claim: dict, actor: Actor) -> list[dict]:
                                prompt="Estimate lines differ from the findings. Note why you approve anyway:" if issues else None))
         elif st == "repair_in_progress":
             invoice = (claim.get("repair") or {}).get("invoice")
-            out.append(_action("Match invoice to approved scope", f"{base}/invoice/match", enabled=bool(invoice),
-                               hint=None if invoice else "Waiting for the garage's invoice"))
+            out.append(_action("Match invoice and send to adjudication", f"{base}/shortcut/adjudication",
+                               enabled=bool(invoice), hint=None if invoice else "Waiting for the garage's invoice"))
         elif st == "assessed":
             out.append(_action("Send to adjudication", f"{base}/adjudication/send"))
         elif st == "in_adjudication":
@@ -71,11 +87,15 @@ def actions(claim: dict, actor: Actor) -> list[dict]:
                 ai = store.get_ai_result(adj["ai_result_id"])
                 amount = claim["assessment"]["assessed_net"]
                 limit = actor.user.get("authority_limit")
-                out.append(_action(f"Approve {amount:,.2f} (Gate 2)", f"{base}/adjudication/decide",
-                                   {"outcome": "approve"}, enabled=bool(ai and ai["decision"]),
-                                   hint=None if ai and ai["decision"] else "Accept or override the AI summary first"))
-                if limit is not None and amount > limit:
-                    out[-1]["hint"] = f"Above your limit of {limit:,}: escalation is built in Case 9"
+                level = actor.user.get("authority_level")
+                within = bool(level) and rules.can_approve(level, amount)
+                decided = bool(ai and ai["decision"])
+                label = (f"Approve {amount:,.2f} (Gate 2)" if decided
+                         else f"Accept AI summary and approve {amount:,.2f} (Gate 2)")
+                out.append(_action(label, f"{base}/shortcut/approve", enabled=within,
+                                   hint=None if within else (f"Above your limit of {limit:,}" if limit else
+                                                             "Outside your approval authority")
+                                   + ": escalation is built in Case 9"))
         elif st == "payment_in_progress":
             if not any(p["status"] in LIVE_PAYMENTS for p in claim.get("payments", [])):
                 out.append(_action("Prepare payment to garage", f"{base}/payments"))
@@ -124,6 +144,10 @@ def current_ai(claim: dict, results: list[dict]) -> dict | None:
     return undecided[0] if undecided else pool[-1]
 
 
+def _can_decide_docs(actor: Actor) -> bool:
+    return actor.role == "claims_ops" and actor.role in flow_config()["ai_decision_roles"].get("check_document", [])
+
+
 def workspace(claim: dict, actor: Actor) -> dict:
     results = store.list_ai_results(claim["id"])
     decidable = flow_config()["ai_decision_roles"]
@@ -157,6 +181,8 @@ def workspace(claim: dict, actor: Actor) -> dict:
         "can_upload_invoice_docs": actor.role == "garage" and claim["status"] == "repair_in_progress",
         "invoice_doc_types": {k: v for k, v in rules_config()["document_uploads"].items() if "garage" in v["roles"]},
         "actions": actions(claim, actor),
+        "accept_all_count": len(shortcuts.passing_documents(claim)) if _can_decide_docs(actor) else 0,
+        "accept_all_failing": len(shortcuts.undecided_failing(claim)),
         "payments": claim.get("payments", []),
         "events": store.list_events(claim["id"]),
     }

@@ -113,6 +113,12 @@
           <td><span class="badge badge-{{ {'pass': 'settled', 'fail': 'failed', 'missing': 'returned'}.get(i.status, 'pending') }}">{{ i.status }}</span></td>
           <td class="muted small">{{ i.note or ('upload by ' ~ i.uploader) }}</td></tr>{% endfor %}</tbody></table>
       <h3>Files</h3>
+      {% if accept_all_count %}
+      <div class="accept-all">
+        <button class="btn btn-sm action" type="button" data-api="/api/claims/{{ claim.id }}/documents/accept-all" data-body='{}'>Accept all {{ accept_all_count }} passing check{{ 's' if accept_all_count != 1 }}</button>
+        <span class="muted small">Accepts every document the AI and the rules passed, in your name.{% if accept_all_failing %} Failing ones stay for you to accept or override one by one.{% endif %}</span>
+      </div>
+      {% endif %}
       {% if documents %}
       <table class="table compact"><thead><tr><th>Type</th><th>File</th><th>AI check</th><th>Rules</th><th>Result</th><th></th></tr></thead>
         <tbody>{% for d in documents %}{% set r = ai_by_id.get(d.ai_result_id) %}

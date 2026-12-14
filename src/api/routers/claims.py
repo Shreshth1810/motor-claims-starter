@@ -11,7 +11,7 @@ from src.core import store
 from src.core.workflow import get_workflow
 from src.services import (
     adjudication, assessment, closure, customer, decisions, evidence, housekeeping, intake, payment, registration,
-    review, triage,
+    review, shortcuts, triage,
 )
 from src.services.common import Forbidden, NotFound, abs_path, claim_for
 
@@ -185,6 +185,43 @@ async def upload_document(claim_id: str, request: Request, doc_type: str = Form(
 @router.post("/claims/{claim_id}/evidence/complete")
 def evidence_complete(claim_id: str, request: Request):
     return evidence.complete(actor_for(request), claim_id)
+
+
+# --- claims ops shortcuts: combined actions, AI steps run automatically ----------------------------
+
+@router.post("/claims/{claim_id}/documents/accept-all")
+def accept_all_documents(claim_id: str, request: Request):
+    return shortcuts.accept_all_documents(actor_for(request), claim_id)
+
+
+@router.post("/claims/{claim_id}/shortcut/register")
+def shortcut_register(claim_id: str, request: Request):
+    return shortcuts.accept_all_and_register(actor_for(request), claim_id)
+
+
+@router.post("/claims/{claim_id}/shortcut/triage")
+def shortcut_triage(claim_id: str, request: Request):
+    return shortcuts.send_to_triage(actor_for(request), claim_id)
+
+
+@router.post("/claims/{claim_id}/shortcut/route")
+def shortcut_route(claim_id: str, request: Request):
+    return shortcuts.accept_and_route(actor_for(request), claim_id)
+
+
+@router.post("/claims/{claim_id}/shortcut/scope")
+def shortcut_scope(claim_id: str, request: Request):
+    return shortcuts.accept_findings_and_approve(actor_for(request), claim_id)
+
+
+@router.post("/claims/{claim_id}/shortcut/adjudication")
+def shortcut_adjudication(claim_id: str, request: Request):
+    return shortcuts.match_and_send(actor_for(request), claim_id)
+
+
+@router.post("/claims/{claim_id}/shortcut/approve")
+def shortcut_approve(claim_id: str, request: Request):
+    return shortcuts.accept_and_approve(actor_for(request), claim_id)
 
 
 @router.post("/ai-results/{result_id}/decision")

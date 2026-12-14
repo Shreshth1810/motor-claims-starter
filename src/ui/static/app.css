@@ -420,3 +420,6 @@ form.inline select { min-width: 15rem; font-weight: 500; }
 .fnol-doc.done .fnol-doc-files { color: var(--ok); }
 .fnol-doc.done .fnol-doc-label::before { content: "\2713  "; color: var(--ok); }
 .topbar-link { white-space: nowrap; }
+
+/* Documents tab: accept every passing check at once */
+.accept-all { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin: 0 0 .75rem; }
