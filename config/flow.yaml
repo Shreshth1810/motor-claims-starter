@@ -6,6 +6,7 @@
 roles:
   customer:
     label: Customer / claimant
+    summary: Reports the accident by chat, uploads the RC, licence and damage photos, and follows the claim.
     demo_user: U-CUST
     nav:
       - {label: Report a claim, path: /report}
@@ -13,6 +14,7 @@ roles:
       - {label: Claim tracker, path: /tracker}
   customer_service:
     label: Customer service
+    summary: Verifies reporters who do not match the policy record and helps customers by phone.
     demo_user: U-CS
     nav:
       - {label: My work queue, path: /queue}
@@ -21,6 +23,7 @@ roles:
       - {label: Dashboard, path: /dashboard}
   claims_ops:
     label: Claims operations
+    summary: Registers claims, checks documents, runs triage, approves the repair scope and the claim amount.
     demo_user: U-OPS
     nav:
       - {label: My work queue, path: /queue}
@@ -30,6 +33,7 @@ roles:
       - {label: Mock systems, path: /mock}
   surveyor:
     label: Surveyor / loss assessor
+    summary: Inspects the vehicle on site and reports the loss (larger claims, from Case 2).
     demo_user: U-SURV
     nav:
       - {label: My work queue, path: /queue}
@@ -38,6 +42,7 @@ roles:
       - {label: Dashboard, path: /dashboard}
   garage:
     label: Partner garage
+    summary: Submits the repair estimate, repairs the car and sends the final invoice.
     demo_user: U-GARAGE
     nav:
       - {label: My work queue, path: /queue}
@@ -46,6 +51,7 @@ roles:
       - {label: Dashboard, path: /dashboard}
   siu:
     label: Investigator / SIU
+    summary: Investigates claims that triage flags as high risk.
     demo_user: U-SIU
     nav:
       - {label: My work queue, path: /queue}
@@ -54,6 +60,7 @@ roles:
       - {label: Dashboard, path: /dashboard}
   legal:
     label: Legal team
+    summary: Handles third-party liability and disputes.
     demo_user: U-LEGAL
     nav:
       - {label: My work queue, path: /queue}
@@ -62,6 +69,7 @@ roles:
       - {label: Dashboard, path: /dashboard}
   finance:
     label: Finance
+    summary: Verifies, authorises and issues the payment to the garage, then reconciles it with the bank.
     demo_user: U-FIN
     nav:
       - {label: My work queue, path: /queue}

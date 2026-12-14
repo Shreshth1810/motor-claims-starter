@@ -66,6 +66,36 @@
     });
   }
 
+  // Switch role and open a page: role cards on the landing page and the Next step guide.
+  document.querySelectorAll(".guide-go").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try {
+        await postJSON("/api/session/role", { role: btn.dataset.role });
+        window.location.href = btn.dataset.href;
+      } catch (err) {
+        btn.disabled = false;
+        alert("Could not switch role: " + err.message);
+      }
+    });
+  });
+
+  // Next step guide: hide or show, remembered in this browser.
+  const guideBox = document.getElementById("guide");
+  const guideShow = document.getElementById("guide-show");
+  if (guideBox && guideShow) {
+    const setHidden = (hidden) => {
+      guideBox.classList.toggle("hidden", hidden);
+      guideShow.classList.toggle("hidden", !hidden);
+      try { localStorage.setItem("guide-hidden", hidden ? "1" : "0"); } catch (e) { /* private mode */ }
+    };
+    let stored = null;
+    try { stored = localStorage.getItem("guide-hidden"); } catch (e) { /* private mode */ }
+    if (stored === "1") setHidden(true);
+    document.getElementById("guide-hide").addEventListener("click", () => setHidden(true));
+    guideShow.addEventListener("click", () => setHidden(false));
+  }
+
   // Workspace tabs.
   function openTab(tab) {
     document.querySelectorAll(".tab").forEach((t) => {
@@ -85,7 +115,9 @@
   const tabs = document.querySelector(".tabs[data-default-tab]");
   if (tabs) {
     const first = document.querySelector(".tab");
-    openTabByName(tabs.dataset.defaultTab);
+    const asked = new URLSearchParams(window.location.search).get("tab");
+    openTabByName(asked || tabs.dataset.defaultTab);
+    if (asked && !document.querySelector(".tab.active")) openTabByName(tabs.dataset.defaultTab);
     if (!document.querySelector(".tab.active") && first) openTab(first);
   }
   document.querySelectorAll(".goto-tab").forEach((b) => b.addEventListener("click", () => openTabByName(b.dataset.goto)));

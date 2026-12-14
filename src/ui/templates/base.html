@@ -9,8 +9,8 @@
 <body>
   <div class="layout">
     <nav class="sidenav" aria-label="Main">
-      <a class="brand" href="/">
-        <span class="brand-mark" aria-hidden="true"></span>
+      <a class="brand" href="/" title="Choose a role">
+        <span class="brand-mark" aria-hidden="true">MC</span>
         <span class="brand-text"><strong>{{ app_name }}</strong><small>Claims desk</small></span>
       </a>
       <div class="sidenav-role">{{ role_label }}</div>
@@ -19,6 +19,7 @@
         <li><a href="{{ item.path }}" class="{% if path == item.path or (item.path == '/claims' and path.startswith('/claims/')) %}active{% endif %}">{{ item.label }}</a></li>
         {% endfor %}
       </ul>
+      <a class="sidenav-switch" href="/">Switch role</a>
       <div class="sidenav-foot">{{ app_subtitle }}</div>
     </nav>
 
@@ -49,6 +50,28 @@
         </div>
       </header>
       <main class="main">
+        {% if guide and guide.steps %}
+        <section class="guide" id="guide" aria-label="Next step">
+          <div class="guide-head">
+            <span class="guide-title">Next step</span>
+            {% if guide.claim %}<span class="muted small">Claim {{ guide.claim.ref }}, {{ guide.claim.status_label }}</span>{% endif %}
+            <button type="button" class="guide-hide" id="guide-hide" title="Hide the guide (it stays hidden until you show it again)">Hide</button>
+          </div>
+          {% for s in guide.steps %}
+          {% set here = s.mine and path == s.href.split('?')[0] %}
+          <div class="guide-step{% if s.mine %} mine{% endif %}">
+            <div class="guide-who"><strong>{{ s.role_label }}</strong><span class="muted small">{{ s.person }}{% if s.mine %}, that's you{% endif %}</span></div>
+            <div class="guide-what">{{ s.what }}<div class="muted small">Where: {{ s.where }}</div></div>
+            <div class="guide-go-wrap">
+              {% if here %}<span class="guide-here">You are here</span>
+              {% elif s.mine %}<a class="btn btn-sm" href="{{ s.href }}">Go there</a>
+              {% else %}<button type="button" class="btn btn-sm btn-ghost guide-go" data-role="{{ s.role }}" data-href="{{ s.href }}">Switch to {{ s.role_label }}</button>{% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </section>
+        <button type="button" class="guide-show hidden" id="guide-show">Show next step</button>
+        {% endif %}
         {% block content %}{% endblock %}
       </main>
     </div>

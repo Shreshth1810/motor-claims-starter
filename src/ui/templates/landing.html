@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>Who are you acting as?</h1>
+  <p class="muted">Each person below is a demo user. Pick one to see the claim from their side. You can switch at any time
+    from the top bar. The card marked <strong>Next step</strong> is the person who has to act now.</p>
+</div>
+
+<h2 class="section-title">In the Case 1 journey</h2>
+<div class="role-grid">
+  {% for c in cards if c.in_case1 %}
+  <button type="button" class="role-card guide-go{% if c.next %} has-next{% endif %}{% if c.id == role %} current{% endif %}"
+          data-role="{{ c.id }}" data-href="{{ c.href }}">
+    <span class="role-card-top">
+      <span class="avatar">{{ c.name[:1] }}</span>
+      <span class="role-card-id"><strong>{{ c.label }}</strong><span class="muted small">{{ c.name }}, {{ c.title }}</span></span>
+      {% if c.next %}<span class="tag tag-next">Next step</span>{% elif c.id == role %}<span class="tag">Current</span>{% endif %}
+    </span>
+    <span class="role-card-summary">{{ c.summary }}</span>
+    {% if c.next %}<span class="role-card-next"><strong>To do:</strong> {{ c.next.what }}</span>{% endif %}
+    <span class="role-card-cta">Continue as {{ c.name.split(' ')[0] }}</span>
+  </button>
+  {% endfor %}
+</div>
+
+<h2 class="section-title">Other roles <span class="muted small">(their journeys arrive in later cases)</span></h2>
+<div class="role-grid compact">
+  {% for c in cards if not c.in_case1 %}
+  <button type="button" class="role-card guide-go{% if c.next %} has-next{% endif %}{% if c.id == role %} current{% endif %}"
+          data-role="{{ c.id }}" data-href="{{ c.href }}">
+    <span class="role-card-top">
+      <span class="avatar">{{ c.name[:1] }}</span>
+      <span class="role-card-id"><strong>{{ c.label }}</strong><span class="muted small">{{ c.name }}</span></span>
+      {% if c.next %}<span class="tag tag-next">Next step</span>{% endif %}
+    </span>
+    <span class="role-card-summary">{{ c.summary }}</span>
+  </button>
+  {% endfor %}
+</div>
+{% endblock %}

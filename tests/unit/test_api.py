@@ -83,3 +83,14 @@ def test_format_inr():
     assert format_inr(1250000) == "₹12,50,000"
     assert format_inr(600) == "₹600"
     assert format_inr(None) == "-"
+
+
+def test_landing_page_lists_roles_and_the_next_step(client):
+    page = client.get("/")
+    assert page.status_code == 200
+    assert page.text.count('<button type="button" class="role-card') == 8
+    assert "Who are you acting as?" in page.text
+    assert "Next step" in page.text and 'data-role="customer"' in page.text   # no claims yet: report one
+    for path in ("/queue", "/claims"):
+        _as(client, "claims_ops")
+        assert 'id="guide"' in client.get(path).text

@@ -328,3 +328,90 @@ def test_damage_analysis_is_given_catalogue_part_names(env):
     assert "Front bumper" in names and "Bonnet" in names
     assert not any("Paint material" in n for n in names)
     assert names == sorted(names)
+
+
+# --- the Next step guide ----------------------------------------------------------------------------------
+
+def _guide_roles(cid):
+    from src.api import guide
+    return [s["role"] for s in guide.steps_for(store.get_claim(cid))]
+
+
+def _assert_guide_is_actionable(env, cid):
+    """Every staff step the guide names must match a real action for that role right now."""
+    from src.api import guide, views
+    claim = store.get_claim(cid)
+    actors = {"claims_ops": env["ops"], "garage": env["garage"], "finance": env["finance"]}
+    for step in guide.steps_for(claim):
+        if step["role"] in actors:
+            acts = views.actions(claim, actors[step["role"]])
+            assert any(a["enabled"] for a in acts) or step["role"] == "claims_ops" and "Documents" in step["href"] \
+                or step["role"] == "garage" and claim["status"] == "evidence_pending", (claim["status"], step)
+
+
+def test_guide_walks_the_whole_case1_journey(env):
+    from src.api import guide
+    assert [s["role"] for s in guide.steps_for(None)] == ["customer"]
+    ops, garage, fin = env["ops"], env["garage"], env["finance"]
+    fnol_id, ids, fields = _fnol(env)
+    cid = intake.confirm(env["customer"], fnol_id, ids, fields, "G-01")["id"]
+    assert _guide_roles(cid) == ["claims_ops"]                                  # register
+    registration.register(ops, cid, by="vehicle_no")
+    assert _guide_roles(cid) == ["customer", "garage"]                          # uploads and estimate, in parallel
+    _upload_all(env, cid)
+    assert _guide_roles(cid) == ["claims_ops"]                                  # accept the document checks
+    _assert_guide_is_actionable(env, cid)
+    _accept_docs(env, cid)
+    assert "Send to triage" in guide.steps_for(store.get_claim(cid))[0]["where"]
+    _assert_guide_is_actionable(env, cid)
+    evidence.complete(ops, cid)
+    tri = triage.run(ops, cid)
+    assert "Accept" in guide.steps_for(store.get_claim(cid))[0]["where"]
+    decisions.decide(ops, tri["ai_result_id"], "accepted")
+    _assert_guide_is_actionable(env, cid)
+    triage.confirm(ops, cid, "od", ["digital"])
+    _assert_guide_is_actionable(env, cid)
+    route = review.analyse(ops, cid)
+    assert guide.steps_for(store.get_claim(cid))[0]["href"].endswith("?tab=Survey")
+    review.submit_findings(ops, cid, [{k: f[k] for k in ("part_id", "action", "severity")}
+                                      for f in route["suggested_findings"]])
+    _assert_guide_is_actionable(env, cid)
+    assessment.approve_scope(ops, cid)
+    assert _guide_roles(cid) == ["garage"]                                      # start repair
+    _assert_guide_is_actionable(env, cid)
+    assessment.start_repair(garage, cid)
+    assert _guide_roles(cid) == ["garage"] and "Upload" in guide.steps_for(store.get_claim(cid))[0]["what"]
+    for t in ("invoice", "job_card", "completion_photos"):
+        evidence.upload(garage, cid, t, f"{t}.jpg", tiny_jpeg(), JPEG)
+    _assert_guide_is_actionable(env, cid)
+    assessment.submit_invoice(garage, cid)
+    assert _guide_roles(cid) == ["claims_ops"]                                  # match invoice
+    _assert_guide_is_actionable(env, cid)
+    assessment.match_invoice(ops, cid)
+    adjudication.send(ops, cid)
+    summ = adjudication.summary(ops, cid)
+    decisions.decide(ops, summ["id"], "accepted")
+    _assert_guide_is_actionable(env, cid)
+    adjudication.decide(ops, cid, "approve")
+    _assert_guide_is_actionable(env, cid)
+    pay = payment.prepare(ops, cid)
+    for step in (payment.verify, payment.authorise, payment.issue):
+        assert _guide_roles(cid) == ["finance"]
+        _assert_guide_is_actionable(env, cid)
+        pay = step(fin, cid, pay["id"])
+    assert guide.steps_for(store.get_claim(cid))[0]["href"] == "/reconciliation"
+    payment.reconcile(fin, cid, pay["id"])
+    assert _guide_roles(cid) == ["claims_ops"]                                  # close
+    _assert_guide_is_actionable(env, cid)
+    from src.services import closure
+    closure.close(ops, cid)
+    assert _guide_roles(cid) == ["customer"] and "Done" in guide.steps_for(store.get_claim(cid))[0]["what"]
+
+
+def test_guide_focus_is_the_claim_on_screen_or_the_latest_open_one(env):
+    from src.api import guide
+    assert guide.guide("customer")["claim"] is None
+    cid = _registered(env)
+    g = guide.guide("claims_ops")
+    assert g["claim"]["id"] == cid and g["steps"][0]["mine"] is False and g["steps"][0]["role"] == "customer"
+    assert guide.guide("claims_ops", "INT-NOPE")["claim"]["id"] == cid

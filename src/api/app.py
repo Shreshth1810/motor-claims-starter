@@ -5,11 +5,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from src.api import views
+from src.api import guide, views
 from src.api.deps import actor_for, current_role, demo_user, format_inr, home_path, role_can_open
 from src.api.routers import claims, mock, session
 from src.adapters import AdapterError, get_bank, get_pas
@@ -81,6 +81,7 @@ def _page(request: Request, template: str, status_code: int = 200, **ctx) -> HTM
         "nav": wf.roles[role]["nav"],
         "user": demo_user(role),
         "path": request.url.path,
+        "guide": guide.guide(role, request.path_params.get("claim_id") or request.query_params.get("claim")),
     }
     return templates.TemplateResponse(request, template, {**base, **ctx}, status_code=status_code)
 
@@ -96,9 +97,25 @@ def _status_view(wf, status: str) -> dict:
     return {"key": status, "label": wf.label(status), "side": bool(wf.status(status).get("side"))}
 
 
-@app.get("/", include_in_schema=False)
-def index(request: Request):
-    return RedirectResponse(home_path(current_role(request)))
+CASE1_ROLES = ["customer", "claims_ops", "garage", "finance"]
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+def landing(request: Request):
+    """Pick who to act as. The role that has the next step on the current claim is marked."""
+    wf = get_workflow()
+    g = guide.guide(current_role(request))
+    next_by_role = {}
+    for s in g["steps"]:
+        next_by_role.setdefault(s["role"], s)
+    cards = []
+    for r, cfg in wf.roles.items():
+        user = demo_user(r)
+        step = next_by_role.get(r)
+        cards.append({"id": r, "label": cfg["label"], "summary": cfg.get("summary", ""), "name": user["name"],
+                      "title": user.get("title", ""), "next": step, "href": step["href"] if step else home_path(r),
+                      "in_case1": r in CASE1_ROLES})
+    return _page(request, "landing.html", title="Choose a role", cards=cards, landing=True)
 
 
 @app.get("/queue", response_class=HTMLResponse, include_in_schema=False)
