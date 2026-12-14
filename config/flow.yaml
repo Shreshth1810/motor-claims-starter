@@ -6,7 +6,7 @@
 roles:
   customer:
     label: Customer / claimant
-    summary: Reports the accident by chat, uploads the RC, licence and damage photos, and follows the claim.
+    summary: Signs in with name and mobile, reports the accident by chat with the RC, licence and damage photos, and follows the claim.
     demo_user: U-CUST
     nav:
       - {label: Report a claim, path: /report}
@@ -23,7 +23,7 @@ roles:
       - {label: Dashboard, path: /dashboard}
   claims_ops:
     label: Claims operations
-    summary: Registers claims, checks documents, runs triage, approves the repair scope and the claim amount.
+    summary: Verifies the documents and registers claims, runs triage, approves the repair scope and the claim amount.
     demo_user: U-OPS
     nav:
       - {label: My tasks, path: /queue}
@@ -96,6 +96,9 @@ stages:
   - Closure
 
 initial_status: intimated
+# The garage's Jobs list leaves out claims still in these statuses: the garage is brought in once claims ops
+# has verified the customer's documents and registered the claim.
+garage_jobs_exclude_statuses: [intimated, registered]
 open_roles: [customer, customer_service, claims_ops]   # who may open a claim (FNOL / intake); system may too
 
 # 15 main statuses + 2 side statuses. owner = roles whose work queue shows the claim.

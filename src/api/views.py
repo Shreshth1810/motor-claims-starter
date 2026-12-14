@@ -27,7 +27,9 @@ def actions(claim: dict, actor: Actor) -> list[dict]:
     out: list[dict] = []
     if role == "claims_ops":
         if st == "registered":
-            out.append(_action("Register claim (PAS lookup, CMS number)", f"{base}/register", {"by": "vehicle_no"}))
+            ready, gaps = evidence.customer_documents_ready(claim)
+            out.append(_action("Register claim (PAS lookup, CMS number)", f"{base}/register", {"by": "vehicle_no"},
+                               enabled=ready, hint=None if ready else "Verify the documents first: " + "; ".join(gaps)))
         elif st == "evidence_pending":
             ready, gaps = evidence.evidence_ready(claim)
             out.append(_action("Send to triage", f"{base}/evidence/complete", enabled=ready,
@@ -163,8 +165,9 @@ def workspace(claim: dict, actor: Actor) -> dict:
 def garage_jobs(actor: Actor) -> list[dict]:
     wf = get_workflow()
     rows = []
+    before_garage = set(get_workflow().flow.get("garage_jobs_exclude_statuses", []))
     for c in store.list_claims():
-        if not can_view(actor, c) or "garage" not in c:
+        if not can_view(actor, c) or "garage" not in c or c["status"] in before_garage:
             continue
         todo = [a["label"] for a in actions(c, actor)]
         rows.append({**c, "status_label": wf.label(c["status"]), "todo": todo})

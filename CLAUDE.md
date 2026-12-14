@@ -97,7 +97,7 @@ Update this section at the end of every milestone or case.
   digital review (AI parts list, ops accepts or corrects), Gate 1 scope with depreciation, 18% GST and deductible,
   repair and invoice match, Gate 2 within the handler's authority, maker-checker payment through the mock bank,
   reconciliation, closure (settlement notice, CMS closed, NCB reset). Screens: customer report/my claims/tracker,
-  garage jobs, finance payment queue and reconciliation, the claim workspace tabs and action bar. 196 tests
+  garage jobs, finance payment queue and reconciliation, the claim workspace tabs and action bar. 200 tests
   passing offline, including `tests/cases/test_case_01_happy_path.py` (it also renders every role's screens at
   every stage).
 - Next: Case 2.
@@ -134,6 +134,15 @@ After Case 1, before Case 2 (14 Dec 2026):
   provider picks canned answers per vehicle (`mock_outputs/examples/<vehicle key>/`), falling back to the
   shared ones. `tests/cases/test_case_01_examples.py` drives each example to Closed and checks its shares.
 - The "My work queue" nav item is labelled "My tasks" (user request; same page, /queue).
+- FNOL order changed at the user's request (BUILD_PLAN walkthrough stages 1, 3, 4 updated; statuses unchanged):
+  the customer signs in with first name, last name and mobile (`/sign-in`, `src/services/identity.py`; any
+  PAS policyholder, a user row is created on first sign-in; only the 5 practice customers get car-specific mock
+  AI answers). The policy and vehicle come from the sign-in. RC, DL and damage media are uploaded with the report
+  (`/api/fnol/documents`; the list comes from rules.yaml) and required to submit; AI checks run when the claim
+  opens. Claims ops accepts or overrides each check, and Register is refused until every customer document has
+  passed and been decided. The garage sees the claim (Jobs) only after registration
+  (`garage_jobs_exclude_statuses` in flow.yaml); Evidence pending now waits mainly for the garage estimate.
+  Customers may replace a document at Registered or Evidence pending; for RC and DL the newest file counts.
 - Claims ops sidebar "Remove claims" (demo housekeeping): takes a practice claim off every list (queues, Claims,
   Jobs, My claims, guide, registration duplicate check, finance lists) by marking the claim doc `removed` and
   adding a `removed_from_lists` event. Nothing is deleted; the append-only audit trail is untouched.

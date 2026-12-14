@@ -12,7 +12,8 @@ from src.api.app import app
 from src.core import timeutil
 from src.core.config import ROOT
 from src.core.seeding import load_all
-from tests.cases.helpers import JPEG, Session, frozen_now, tiny_jpeg, tiny_mp4
+from src.services.identity import split_name
+from tests.cases.helpers import JPEG, Session, frozen_now, tiny_jpeg
 
 EXAMPLES = yaml.safe_load((ROOT / "data" / "samples" / "examples.yaml").read_text(encoding="utf-8"))["examples"]
 
@@ -34,8 +35,11 @@ def test_examples_are_distinct_customers_at_speedline():
 @pytest.mark.parametrize("ex", EXAMPLES, ids=[e["id"] for e in EXAMPLES])
 def test_example_runs_the_case1_path(s, ex):
     user = ex["user_id"]
-    # FNOL as this customer: the mock AI answers for this customer's car.
-    s.as_role("customer", user)
+    # Sign in with name and mobile; the policy (and car) is picked from PAS. The mock AI answers for this car.
+    policy = get_pas().find_policy(vehicle_no=ex["vehicle_no"])
+    first, last = split_name(ex["customer"])
+    signed = s.post("/api/session/customer", {"first_name": first.upper(), "last_name": last, "mobile": policy["mobile"]})
+    assert signed["user"]["id"] == user and signed["policy"]["vehicle_no"] == ex["vehicle_no"]
     up = s.upload("/api/fnol/upload", "damage.jpg", tiny_jpeg(), JPEG)
     turns = [{"speaker": "customer", "text": ex["message"]}]
     r1 = s.post("/api/fnol/chat", {"fnol_id": up["fnol_id"], "turns": turns, "files": [up["file"]]})
@@ -45,32 +49,39 @@ def test_example_runs_the_case1_path(s, ex):
     out = r2["result"]["output"]
     assert out["complete"] is True and out["extracted"]["vehicle_no"] == ex["vehicle_no"]
     assert out["extracted"]["driver_name"] == ex["customer"]
+    s.fnol_documents(up["fnol_id"])
     claim = s.post("/api/fnol/confirm", {"fnol_id": up["fnol_id"], "ai_result_ids": [r1["result"]["id"], r2["result"]["id"]],
                                          "fields": out["extracted"], "garage_id": "G-01"})
     cid = claim["id"]
     assert claim["status"] == "registered" and claim["reporter"]["verified"] is True
     assert claim["vehicle"]["reg_no"] == ex["vehicle_no"]
 
-    # The guide sends the next customer step to this customer, not the default one.
-    s.as_role("claims_ops")
-    s.post(f"/api/claims/{cid}/register", {"by": "vehicle_no"})
-    page = s.c.get(f"/claims/{cid}").text
-    assert f'data-user="{user}"' in page
+    assert all(d["verdict"] == "pass" for d in claim["documents"])
 
-    # Evidence.
+    # Claims ops does not accept the RC: the guide sends this customer (not the default one) to upload a new
+    # one, which ops then accepts, and only then registers the claim.
+    s.as_role("claims_ops")
+    rc = next(d for d in claim["documents"] if d["doc_type"] == "rc")
+    s.post(f"/api/ai-results/{rc['ai_result_id']}/decision",
+           {"decision": "overridden", "corrected": {"verdict": "fail"}, "note": "Photo of the RC is cut off"})
+    s.verify_documents(cid)
+    assert s.c.post(f"/api/claims/{cid}/register", json={"by": "vehicle_no"}).status_code == 409
+    page = s.c.get(f"/claims/{cid}").text
+    assert f'data-user="{user}"' in page and "Upload a new Registration certificate" in page
     s.as_role("customer", user)
     assert [c["id"] for c in s.get("/api/my/claims")] == [cid]
-    for doc_type, name, data, mime in [("rc", "rc.jpg", tiny_jpeg(), JPEG), ("dl", "dl.jpg", tiny_jpeg(), JPEG),
-                                       ("damage_photos", "walkaround.mp4", tiny_mp4(), "video/mp4")]:
-        assert s.upload(f"/api/claims/{cid}/documents", name, data, mime, doc_type=doc_type)["verdict"] == "pass"
+    assert s.upload(f"/api/claims/{cid}/documents", "rc2.jpg", tiny_jpeg(), JPEG, doc_type="rc")["verdict"] == "pass"
+    s.as_role("claims_ops")
+    s.verify_documents(cid)
+    assert s.post(f"/api/claims/{cid}/register", {"by": "vehicle_no"})["status"] == "evidence_pending"
+
+    # The garage's estimate.
     s.as_role("garage")
     est = s.post(f"/api/claims/{cid}/estimate", {"lines": ex["estimate"]})
     assert est["totals"]["total"] == ex["expected"]["estimate_total"]
     assert est["totals"]["total"] <= 50000
 
     s.as_role("claims_ops")
-    for doc in s.get(f"/api/claims/{cid}")["claim"]["documents"]:
-        s.post(f"/api/ai-results/{doc['ai_result_id']}/decision", {"decision": "accepted"})
     assert s.post(f"/api/claims/{cid}/evidence/complete")["status"] == "under_triage"
 
     # Triage: low risk, digital review.

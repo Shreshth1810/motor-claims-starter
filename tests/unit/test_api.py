@@ -90,7 +90,11 @@ def test_person_picker_switches_customer_and_refuses_a_user_of_another_role(clie
     assert me["user"]["name"] == "Imran Qureshi"
     session = client.get("/api/session").json()
     assert session["user"]["id"] == "U-CUST-02" and len(session["users"]) >= 5
-    assert "Imran Qureshi" in client.get("/report").text and 'id="person-picker"' in client.get("/report").text
+    report = client.get("/report").text
+    assert "Imran Qureshi" in report and 'href="/sign-in"' in report      # customers switch by signing in
+    _as(client, "claims_ops")
+    assert 'id="person-picker"' in client.get("/queue").text              # internal roles keep the picker
+    client.post("/api/session/role", json={"role": "customer", "user_id": "U-CUST-02"})
     assert client.post("/api/session/role", json={"role": "customer", "user_id": "U-OPS"}).status_code == 400
     # The guide talks to Imran about his own report, not another customer's claim.
     report = client.get("/report").text
@@ -138,12 +142,15 @@ def test_claims_ops_can_remove_a_practice_claim_from_every_list(client):
     r1 = client.post("/api/fnol/chat", json={"turns": [{"speaker": "customer", "text": "x"}]}).json()
     r2 = client.post("/api/fnol/chat", json={"fnol_id": r1["fnol_id"], "turns": [
         {"speaker": "customer", "text": "a"}, {"speaker": "customer", "text": "b"}]}).json()
+    from tests.cases.helpers import Session
+    Session(client).fnol_documents(r1["fnol_id"])
     claim = client.post("/api/fnol/confirm", json={"fnol_id": r1["fnol_id"], "garage_id": "G-01",
                         "ai_result_ids": [r1["result"]["id"], r2["result"]["id"]],
                         "fields": r2["result"]["output"]["extracted"]}).json()
     cid = claim["id"]
     assert client.post(f"/api/claims/{cid}/remove").status_code == 403          # customers cannot remove
     _as(client, "claims_ops")
+    Session(client).verify_documents(cid)
     assert client.post(f"/api/claims/{cid}/register", json={"by": "vehicle_no"}).status_code == 200
     page = client.get("/remove-claims").text
     assert 'href="/remove-claims"' in page and f'data-id="{cid}"' in page
@@ -162,3 +169,34 @@ def test_claims_ops_can_remove_a_practice_claim_from_every_list(client):
     assert client.get("/api/my/claims").json() == []
     _as(client, "finance")
     assert 'href="/remove-claims"' not in client.get("/payments").text
+
+
+def test_customer_signs_in_with_name_and_mobile(client):
+    r = client.post("/api/session/customer", json={"first_name": "  IMRAN ", "last_name": "qureshi",
+                                                    "mobile": "+91 98765-01019"})
+    assert r.status_code == 200, r.text
+    assert r.json()["user"]["id"] == "U-CUST-02" and r.json()["policy"]["vehicle_no"] == "MH 43 BK 7723"
+    assert client.get("/api/session").json()["user"]["id"] == "U-CUST-02"
+    assert "MH 43 BK 7723" in client.get("/report").text
+    # A three-word name: everything but the last word is the first name.
+    r = client.post("/api/session/customer", json={"first_name": "Ravi Teja", "last_name": "Varma", "mobile": "9876501016"})
+    assert r.status_code == 200 and r.json()["policy"]["policy_no"] == "PCP-2611016"
+    assert r.json()["user"]["id"] == "U-PCP-2611016"                    # a policyholder with no demo user gets one
+    again = client.post("/api/session/customer", json={"first_name": "ravi teja", "last_name": "VARMA", "mobile": "9876501016"})
+    assert again.json()["user"]["id"] == "U-PCP-2611016"
+
+
+def test_sign_in_refuses_a_wrong_name_or_mobile(client):
+    wrong_name = client.post("/api/session/customer", json={"first_name": "Rohan", "last_name": "Sharma", "mobile": "9876501001"})
+    assert wrong_name.status_code == 404 and "No policy found" in wrong_name.text
+    wrong_mobile = client.post("/api/session/customer", json={"first_name": "Rohan", "last_name": "Mehta", "mobile": "9876509999"})
+    assert wrong_mobile.status_code == 404
+    assert client.post("/api/session/customer", json={"first_name": "Rohan", "last_name": "Mehta", "mobile": "123"}).status_code == 400
+
+
+def test_sign_in_page_opens_from_any_role_and_prefills_a_practice_customer(client):
+    _as(client, "claims_ops")
+    page = client.get("/sign-in?as=U-CUST-03")
+    assert page.status_code == 200 and 'value="Zoya"' in page.text and 'value="9876501014"' in page.text
+    assert _as(client, "customer")["home"] == "/sign-in"                 # the role picker leads to sign-in
+    assert client.post("/api/session/role", json={"role": "customer", "user_id": "U-CUST-02"}).json()["home"] != "/sign-in"

@@ -31,8 +31,8 @@
 {% if examples %}
 <h2 class="section-title">Practice claims <span class="muted small">(Case 1: own damage up to ₹50,000, repaired at Speedline Motors)</span></h2>
 <p class="muted small section-note">Each one is a different customer, car and accident, so the depreciation, deductible and shares come out
-  differently. Start one as the customer; the Next step guide then takes you through every role. The report page
-  and the garage's estimate screen show what to type and enter.</p>
+  differently. "Report as" opens the customer sign-in with their name and mobile filled in; the Next step guide
+  then takes you through every role. The report page and the garage's estimate screen show what to type, upload and enter.</p>
 <div class="example-grid">
   {% for ex in examples %}
   <article class="example-card">
@@ -52,7 +52,7 @@
       <span class="muted small">Latest claim {{ ex.claim.ref }}: {{ ex.claim.status_label }}</span>
       <button type="button" class="btn btn-sm btn-ghost guide-go" data-role="customer" data-user="{{ ex.user_id }}" data-href="/tracker?claim={{ ex.claim.id }}">Open as {{ ex.first_name }}</button>
       {% endif %}
-      <button type="button" class="btn btn-sm guide-go" data-role="customer" data-user="{{ ex.user_id }}" data-href="/report">Report as {{ ex.first_name }}</button>
+      <a class="btn btn-sm" href="/sign-in?as={{ ex.user_id }}">Report as {{ ex.first_name }}</a>
     </footer>
   </article>
   {% endfor %}

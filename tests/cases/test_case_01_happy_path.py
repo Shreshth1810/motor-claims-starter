@@ -1,8 +1,9 @@
 """Case 1, the happy path, end to end through the API on the mock provider.
 
-Rohan Mehta reports a small accident in the app chat; the system verifies him against PAS; claims ops
-registers the claim; he uploads RC, DL and a video; Speedline Motors submits its estimate; ops accepts every
-document check; triage scores low risk and routes to digital review; ops accepts the damage findings and
+Rohan Mehta signs in with his name and mobile (the policy is picked from PAS) and reports a small accident in
+the app chat, uploading RC, DL, a photo and a video with the report; the system verifies him against PAS; claims
+ops accepts every document check and registers the claim; Speedline Motors then submits its estimate; triage
+scores low risk and routes to digital review; ops accepts the damage findings and
 approves the repair scope (Gate 1); the garage repairs and invoices; ops matches the invoice; the handler
 approves within his limit (Gate 2); finance verifies, authorises, issues and reconciles; ops closes the claim.
 """
@@ -15,7 +16,7 @@ from src.adapters import get_cms, get_pas
 from src.api.app import app
 from src.core import store, timeutil
 from src.core.seeding import load_all
-from tests.cases.helpers import JPEG, Session, frozen_now, tiny_jpeg, tiny_mp4
+from tests.cases.helpers import JPEG, Session, frozen_now, tiny_jpeg
 
 # The estimate Speedline Motors submits: parts priced from the catalogue for a hatchback, labour at Rs 1,100/h.
 ESTIMATE = [
@@ -48,8 +49,10 @@ def s(db, monkeypatch):
 
 
 def test_case_01_happy_path(s):
-    # 1. FNOL: the customer chats, attaches a photo, and confirms the summary.
-    s.as_role("customer")
+    # 1. FNOL: the customer signs in with name and mobile, chats, attaches a photo, uploads the documents and
+    #    confirms the summary.
+    signed = s.post("/api/session/customer", {"first_name": "rohan", "last_name": " Mehta ", "mobile": "+91 98765 01001"})
+    assert signed["user"]["id"] == "U-CUST" and signed["policy"]["vehicle_no"] == "MH 02 DN 4521"
     up = s.upload("/api/fnol/upload", "front.jpg", tiny_jpeg(), JPEG)
     fnol_id = up["fnol_id"]
     turns = [{"speaker": "customer", "text": "I hit a road divider on the Western Express Highway, about two hours ago."}]
@@ -60,6 +63,11 @@ def test_case_01_happy_path(s):
     r2 = s.post("/api/fnol/chat", {"fnol_id": fnol_id, "turns": turns})
     out = r2["result"]["output"]
     assert out["complete"] is True and out["suggested_claim_type"] == "od"
+    confirm = {"fnol_id": fnol_id, "ai_result_ids": [r1["result"]["id"], r2["result"]["id"]],
+               "fields": out["extracted"], "garage_id": "G-01"}
+    r = s.c.post("/api/fnol/confirm", json=confirm)
+    assert r.status_code == 400 and "Registration certificate" in r.text      # documents come with the report
+    s.fnol_documents(fnol_id)
     claim = s.post("/api/fnol/confirm", {"fnol_id": fnol_id, "ai_result_ids": [r1["result"]["id"], r2["result"]["id"]],
                                          "fields": out["extracted"], "garage_id": "G-01"})
     cid = claim["id"]
@@ -68,10 +76,20 @@ def test_case_01_happy_path(s):
     assert claim["reporter"]["verified"] is True
     assert claim["flags"]["late_intimation"] is False
     assert claim["channel"] == "app"
+    assert sorted(d["doc_type"] for d in claim["documents"]) == ["damage_photos", "damage_photos", "dl", "rc"]
+    assert all(d["verdict"] == "pass" and d["decision"] is None for d in claim["documents"])
     s.screens_render(cid, "claims_ops")
+    s.as_role("garage")
+    assert f'href="/claims/{cid}"' not in s.c.get("/jobs").text     # the garage comes in after registration
 
-    # 3. Registration by claims ops.
+    # 3. Claims ops verifies the documents, then registers the claim.
     s.as_role("claims_ops")
+    detail = s.get(f"/api/claims/{cid}")
+    assert {i["id"]: i["status"] for i in detail["checklist"]}["rc"] == "awaiting review"
+    assert s.c.post(f"/api/claims/{cid}/register", json={"by": "vehicle_no"}).status_code == 409
+    s.verify_documents(cid)
+    dl = next(d for d in s.get(f"/api/claims/{cid}")["claim"]["documents"] if d["doc_type"] == "dl")
+    assert dl["rule_checks"][0] == {**dl["rule_checks"][0], "rule": "dl_valid_on_loss_date", "passed": True}
     preview = s.get(f"/api/claims/{cid}/registration/preview?by=mobile&value=9876501001")
     assert preview["in_force"] is True and preview["duplicates"] == []
     claim = s.post(f"/api/claims/{cid}/register", {"by": "vehicle_no"})
@@ -80,27 +98,17 @@ def test_case_01_happy_path(s):
     s.screens_render(cid, "claims_ops")
     assert claim["sla"]["started_at"]
 
-    # 4. Evidence: the customer uploads RC, DL and a self-inspection video; the garage submits its estimate.
+    # 4. Evidence: the documents are verified; the garage now submits its estimate.
     s.as_role("customer")
-    for doc_type, name, data, mime in [("rc", "rc.jpg", tiny_jpeg(), JPEG), ("dl", "dl.jpg", tiny_jpeg(), JPEG),
-                                       ("damage_photos", "walkaround.mp4", tiny_mp4(), "video/mp4")]:
-        doc = s.upload(f"/api/claims/{cid}/documents", name, data, mime, doc_type=doc_type)
-        assert doc["verdict"] == "pass"
     tracker = s.get(f"/api/my/claims/{cid}")
-    assert tracker["can_upload"] is True
+    assert tracker["can_upload"] is True                          # a replacement could still be sent
     s.as_role("garage")
+    assert f'href="/claims/{cid}"' in s.c.get("/jobs").text
     est = s.post(f"/api/claims/{cid}/estimate", {"lines": ESTIMATE})
     assert est["totals"] == {"subtotal": 25600.0, "gst": 4608.0, "total": 30208.0}
     s.screens_render(cid, "claims_ops")
 
     s.as_role("claims_ops")
-    detail = s.get(f"/api/claims/{cid}")
-    assert {i["id"]: i["status"] for i in detail["checklist"]}["rc"] == "awaiting review"
-    s.post(f"/api/claims/{cid}/evidence/complete", ok=False)          # refused: checks not yet accepted
-    for doc in detail["claim"]["documents"]:
-        s.post(f"/api/ai-results/{doc['ai_result_id']}/decision", {"decision": "accepted"})
-    dl = next(d for d in s.get(f"/api/claims/{cid}")["claim"]["documents"] if d["doc_type"] == "dl")
-    assert dl["rule_checks"][0] == {**dl["rule_checks"][0], "rule": "dl_valid_on_loss_date", "passed": True}
     checklist = s.get(f"/api/claims/{cid}/checklist")
     assert all(i["status"] == "pass" for i in checklist)
     assert s.post(f"/api/claims/{cid}/evidence/complete")["status"] == "under_triage"

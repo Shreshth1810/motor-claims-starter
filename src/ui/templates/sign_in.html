@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="signin">
+  <div class="panel signin-panel">
+    <h1>Report or follow a claim</h1>
+    <p class="muted">Enter your name and mobile number as they appear on your policy. We find your policy for you.</p>
+    <form id="signin-form" class="signin-form">
+      <div class="signin-names">
+        <label>First name<input type="text" name="first_name" autocomplete="given-name" required value="{{ prefill.first_name or '' }}"></label>
+        <label>Last name<input type="text" name="last_name" autocomplete="family-name" required value="{{ prefill.last_name or '' }}"></label>
+      </div>
+      <label>Mobile number<input type="tel" name="mobile" inputmode="numeric" autocomplete="tel" required value="{{ prefill.mobile or '' }}" placeholder="10-digit mobile"></label>
+      <button class="btn" type="submit" id="signin-btn">Find my policy</button>
+      <div class="signin-msg small" id="signin-msg" role="status"></div>
+    </form>
+    <div class="signin-found hidden" id="signin-found">
+      <strong>Policy found</strong>
+      <span id="signin-policy"></span>
+      <a class="btn" id="signin-go" href="/report">Continue to report a claim</a>
+      <a class="small" href="/my-claims">or see my claims</a>
+    </div>
+  </div>
+  {% if practice %}
+  <aside class="signin-practice">
+    <h2 class="section-title">Practice customers</h2>
+    <p class="muted small">Synthetic policyholders for the demo. Pick one to fill in the form.</p>
+    <ul>
+      {% for ex in practice %}
+      <li><a href="/sign-in?as={{ ex.user_id }}">{{ ex.customer }}</a> <span class="muted small">{{ ex.car.split(' (')[0] }}, <span class="plate">{{ ex.vehicle_no }}</span></span></li>
+      {% endfor %}
+    </ul>
+  </aside>
+  {% endif %}
+</section>
+{% endblock %}

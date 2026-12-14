@@ -37,8 +37,8 @@ def _claim_href(cid: str, tab: str | None = None) -> str:
 def steps_for(claim: dict | None) -> list[dict]:
     """The next step(s) for this claim; with no claim, reporting one."""
     if claim is None:
-        return [_step("customer", "Report a claim by chatting with the assistant, then confirm the summary.",
-                      "Report a claim", "/report")]
+        return [_step("customer", "Report a claim: chat with the assistant, upload the RC, licence and damage "
+                      "photos, and confirm.", "Customer sign-in (name and mobile), then Report a claim", "/sign-in")]
     cid, st = claim["id"], claim["status"]
     ops = lambda what, where, tab=None: _step("claims_ops", what, where, _claim_href(cid, tab))  # noqa: E731
     garage = lambda what, where: _step("garage", what, where, _claim_href(cid, GARAGE_TAB))  # noqa: E731
@@ -48,8 +48,20 @@ def steps_for(claim: dict | None) -> list[dict]:
         return [_step("customer_service", "Verify the reporter: their mobile did not match the policy record.",
                       "Claim page", _claim_href(cid))]
     if st == "registered":
-        return [ops("Register the claim: look the policy up and get a claim number.",
-                    "Claim page, bottom bar: Register claim")]
+        items = [i for i in evidence.checklist(claim) if i["source"] == "upload" and i["uploader"] == "customer"
+                 and i["required_by"] == "evidence"]
+        out = []
+        redo = [i["label"] for i in items if i["status"] in ("missing", "fail")]
+        if redo:
+            out.append(_step("customer", "Upload a new " + ", ".join(redo) + ": claims operations did not accept it.",
+                             "Claim tracker, Documents: pick the type, choose the file, Upload", tracker))
+        if any(i["status"] == "awaiting review" for i in items):
+            out.append(ops("Verify the customer's documents: accept or override each AI check.",
+                           "Claim page, Documents tab: Accept or Override on each file", "Documents"))
+        if not out:
+            out.append(ops("Documents verified: register the claim (policy lookup, claim number). The garage "
+                           "is then asked for the estimate.", "Claim page, bottom bar: Register claim", "Documents"))
+        return out
     if st == "evidence_pending":
         out = []
         items = evidence.checklist(claim)
@@ -184,6 +196,9 @@ def guide(current_role: str, claim_id: str | None = None, current_user_id: str |
             s["person"], s["user_id"] = user["name"], user["id"]
         s["mine"] = s["role"] == current_role and (
             s["role"] not in PARTY_ROLES or not current_user_id or s.get("user_id") == current_user_id)
+        if claim is None and s["mine"] and s["role"] == "customer":
+            s["href"], s["where"] = "/report", "Report a claim"          # already signed in
+
     return {"claim": {"id": claim["id"], "ref": claim.get("claim_no") or claim["id"], "status": claim["status"],
                       "status_label": get_workflow().label(claim["status"])} if claim else None,
             "steps": steps}

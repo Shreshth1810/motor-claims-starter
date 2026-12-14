@@ -11,6 +11,12 @@ from src.core.workflow import get_workflow
 router = APIRouter(prefix="/api/session", tags=["session"])
 
 
+class SignInIn(BaseModel):
+    first_name: str
+    last_name: str
+    mobile: str
+
+
 class RoleIn(BaseModel):
     role: str
     user_id: Optional[str] = None     # a person who holds the role; omitted means the role's default user
@@ -41,4 +47,25 @@ def set_role(body: RoleIn, response: Response):
         user = picked
     response.set_cookie(ROLE_COOKIE, body.role, httponly=True, samesite="lax")
     response.set_cookie(USER_COOKIE, user["id"], httponly=True, samesite="lax")
-    return {"role": body.role, "user": user, "home": home_path(body.role)}
+    # Picking "Customer" in the role picker leads to the sign-in page (name and mobile find the policy).
+    home = "/sign-in" if body.role == "customer" and not body.user_id else home_path(body.role)
+    return {"role": body.role, "user": user, "home": home}
+
+
+@router.post("/customer")
+def customer_sign_in(body: SignInIn, response: Response):
+    """Customer sign-in: first name, last name and mobile matched against the policy holder in mock PAS."""
+    from src.services import identity
+    from src.services.common import ServiceError
+    try:
+        found = identity.sign_in(body.first_name, body.last_name, body.mobile)
+    except ServiceError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    user, policy = found["user"], found["policy"]
+    response.set_cookie(ROLE_COOKIE, "customer", httponly=True, samesite="lax")
+    response.set_cookie(USER_COOKIE, user["id"], httponly=True, samesite="lax")
+    vehicle = policy.get("vehicle") or {}
+    return {"user": user, "home": "/report",
+            "policy": {"policy_no": policy["policy_no"], "vehicle_no": policy["vehicle_no_display"],
+                       "vehicle": f"{vehicle.get('make', '')} {vehicle.get('model', '')}".strip(),
+                       "end_date": policy["end_date"]}}

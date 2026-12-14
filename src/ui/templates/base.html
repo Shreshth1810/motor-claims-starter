@@ -43,7 +43,9 @@
               {% endfor %}
             </select>
           </label>
-          {% if role_users|length > 1 %}
+          {% if role == "customer" %}
+          <a class="btn btn-sm btn-ghost topbar-link" href="/sign-in">Switch customer</a>
+          {% elif role_users|length > 1 %}
           <label class="role-picker person-picker">
             <span class="sr-only">Person</span>
             <select id="person-picker" aria-label="Switch person in this role" data-role="{{ role }}">

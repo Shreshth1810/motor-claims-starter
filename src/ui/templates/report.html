@@ -8,7 +8,8 @@
 <div class="practice-hint">
   <strong>Practice claim: {{ example.what_happened }}</strong>
   <span class="muted small">First message: &ldquo;{{ example.message }}&rdquo; When the assistant asks, reply: &ldquo;{{ example.follow_up }}&rdquo;
-    Choose {{ 'Speedline Motors' }} as the garage.</span>
+    For the documents, use <code>rc_specimen.png</code> and <code>dl_specimen.png</code> from <code>{{ example.samples_folder }}</code>
+    and any photo of the damage. Choose Speedline Motors as the garage.</span>
   <button class="btn btn-sm btn-ghost" type="button" id="practice-fill" data-message="{{ example.message }}" data-follow="{{ example.follow_up }}">Type the next message for me</button>
 </div>
 {% endif %}
@@ -36,7 +37,8 @@
       <label>Time<input type="time" name="loss_time" required></label>
       <label>Place<input type="text" name="location" required></label>
       <label>What happened<textarea name="description" rows="3" required></textarea></label>
-      <label>Vehicle number<input type="text" name="vehicle_no" required></label>
+      <label>Vehicle number<input type="text" name="vehicle_no" required readonly value="{{ policy.vehicle_no_display }}"
+        title="From your policy"></label>
       <label>Who was driving<input type="text" name="driver_name" required></label>
       <div class="checks">
         <label><input type="checkbox" name="driver_is_owner" checked> Driver is the owner</label>
@@ -44,13 +46,25 @@
         <label><input type="checkbox" name="third_party_involved"> Another vehicle, person or property involved</label>
         <label><input type="checkbox" name="police_informed"> Police informed</label>
       </div>
+      <fieldset class="fnol-docs" id="fnol-docs">
+        <legend>Documents</legend>
+        <p class="muted small">All three are needed to report the claim. Claims operations checks them before the claim is registered.</p>
+        {% for d in fnol_docs %}
+        <div class="fnol-doc" data-doc="{{ d.id }}">
+          <span class="fnol-doc-label">{{ d.label }}</span>
+          <label class="btn btn-sm btn-ghost fnol-doc-pick">{{ 'Add files' if d.multiple else 'Choose file' }}
+            <input type="file" class="fnol-doc-input" data-doc="{{ d.id }}" accept="{{ d.accept }}" {% if d.multiple %}multiple{% endif %} hidden></label>
+          <span class="fnol-doc-files muted small">Not uploaded</span>
+        </div>
+        {% endfor %}
+      </fieldset>
       <label>Garage for the repair
         <select name="garage_id" required>
           {% for g in garages %}<option value="{{ g.id }}">{{ g.name }}, {{ g.city }} (network, cashless)</option>{% endfor %}
         </select></label>
       <div class="suggest" id="suggested-type"></div>
       <button class="btn" type="submit" id="confirm-btn" disabled>Confirm and report claim</button>
-      <div class="muted small" id="confirm-msg">The button turns on once the assistant has the key facts.</div>
+      <div class="muted small" id="confirm-msg">The button turns on once the assistant has the key facts and the three documents are uploaded.</div>
     </form>
   </section>
 </div>

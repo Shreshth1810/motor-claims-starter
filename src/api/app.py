@@ -17,7 +17,7 @@ from src.ai.provider import ProviderError
 from src.core import store, timeutil
 from src.core.rules import RulesError
 from src.core.workflow import RoleNotAllowed, WorkflowError
-from src.services import customer, payment
+from src.services import customer, intake, payment
 from src.services.common import ServiceError, can_view
 from src.core.config import raw_yaml_text, settings
 from src.core.workflow import get_workflow
@@ -116,7 +116,8 @@ def landing(request: Request):
         user = (store.get_row("users", step["user_id"]) if step and step.get("user_id") else None) or demo_user(r)
         cards.append({"id": r, "label": cfg["label"], "summary": cfg.get("summary", ""), "name": user["name"],
                       "user_id": user["id"], "title": user.get("title", ""), "next": step,
-                      "href": step["href"] if step else home_path(r), "in_case1": r in CASE1_ROLES})
+                      "href": step["href"] if step else ("/sign-in" if r == "customer" else home_path(r)),
+                      "in_case1": r in CASE1_ROLES})
     return _page(request, "landing.html", title="Choose a role", cards=cards, landing=True,
                  examples=examples.with_status())
 
@@ -185,6 +186,22 @@ def workspace(claim_id: str, request: Request):
 
 # --- customer ------------------------------------------------------------------------------------
 
+@app.get("/sign-in", response_class=HTMLResponse, include_in_schema=False)
+def sign_in_page(request: Request):
+    """Customer sign-in (open from any role): name and mobile find the policy. ?as=<user id> pre-fills it
+    for a practice customer."""
+    from src.services import identity
+    prefill = {}
+    user = store.get_row("users", request.query_params.get("as") or "")
+    if user and user.get("role") == "customer":
+        policy = get_pas().find_policy(policy_no=user["linked"]["policy_no"])
+        if policy:
+            first, last = identity.split_name(policy["holder_name"])
+            prefill = {"first_name": first, "last_name": last, "mobile": policy["mobile"]}
+    return _page(request, "sign_in.html", title="Customer sign-in", prefill=prefill, signin=True, guide=None,
+                 practice=examples.with_status())
+
+
 @app.get("/report", response_class=HTMLResponse, include_in_schema=False)
 def report(request: Request):
     if (denied := _guard(request)):
@@ -194,6 +211,7 @@ def report(request: Request):
     garages = [g for g in store.list_rows("garages") if g["network"]]
     garages.sort(key=lambda g: g["city"] != policy["city"])
     return _page(request, "report.html", title="Report a claim", policy=policy, garages=garages,
+                 fnol_docs=intake.fnol_documents(),
                  example=examples.for_user(actor.user.get("id")))
 
 

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import calc_table, lines_table, ai_card %}
-{% set default_tabs = {"evidence_pending": "Documents", "in_review": "Survey", "in_assessment": "Assessment & repair",
+{% set default_tabs = {"registered": "Documents", "evidence_pending": "Documents", "in_review": "Survey", "in_assessment": "Assessment & repair",
    "scope_approved": "Assessment & repair", "repair_in_progress": "Assessment & repair", "assessed": "Assessment & repair",
    "in_adjudication": "Adjudication", "payment_in_progress": "Payments", "settled": "Payments", "closed": "Timeline & audit"} %}
 {% if role == "garage" %}{% set default_tab = "Assessment & repair" %}{% else %}{% set default_tab = default_tabs.get(claim.status, "Summary") %}{% endif %}

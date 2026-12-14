@@ -174,10 +174,13 @@ mandatory_documents:
     - {id: death_certificate, label: Death certificate, when: fatal}
 
 # Who may upload which document types, in which claim statuses. Types with ai_check run check_document.
+# The customer uploads the mandatory customer documents (mandatory_documents items with no satisfied_by and no
+# other uploader, required_by evidence) when reporting the claim at FNOL; the statuses below are for replacing
+# one that claims ops did not accept, before registration (registered) or after it (evidence_pending).
 document_uploads:
-  rc:                {label: Registration certificate (RC), roles: [customer], statuses: [evidence_pending], ai_check: true, accept: "image/*,application/pdf"}
-  dl:                {label: Driver's licence (DL),        roles: [customer], statuses: [evidence_pending], ai_check: true, accept: "image/*,application/pdf"}
-  damage_photos:     {label: Damage photo or video,         roles: [customer], statuses: [evidence_pending], ai_check: true, accept: "image/*,video/*"}
+  rc:                {label: Registration certificate (RC), roles: [customer], statuses: [registered, evidence_pending], ai_check: true, accept: "image/*,application/pdf"}
+  dl:                {label: Driver's licence (DL),        roles: [customer], statuses: [registered, evidence_pending], ai_check: true, accept: "image/*,application/pdf"}
+  damage_photos:     {label: Damage photo or video,         roles: [customer], statuses: [registered, evidence_pending], ai_check: true, accept: "image/*,video/*"}
   invoice:           {label: Final invoice,                 roles: [garage],   statuses: [repair_in_progress], ai_check: false, accept: "image/*,application/pdf"}
   job_card:          {label: Job card,                      roles: [garage],   statuses: [repair_in_progress], ai_check: false, accept: "image/*,application/pdf"}
   completion_photos: {label: Completion photos,             roles: [garage],   statuses: [repair_in_progress], ai_check: false, accept: "image/*"}

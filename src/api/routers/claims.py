@@ -80,6 +80,13 @@ async def fnol_upload(request: Request, file: UploadFile = File(...), fnol_id: s
     return intake.upload_photo(actor_for(request), fnol_id, file.filename, await file.read(), file.content_type)
 
 
+@router.post("/fnol/documents")
+async def fnol_document(request: Request, file: UploadFile = File(...), doc_type: str = Form(...),
+                        fnol_id: str | None = Form(None)):
+    return intake.upload_document(actor_for(request), fnol_id, doc_type, file.filename, await file.read(),
+                                  file.content_type)
+
+
 @router.post("/fnol/chat")
 def fnol_chat(body: ChatIn, request: Request):
     return intake.chat(actor_for(request), body.turns, body.fnol_id, body.files)

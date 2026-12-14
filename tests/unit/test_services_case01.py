@@ -31,26 +31,35 @@ def _fnol(env, **overrides) -> tuple[str, list[str], dict]:
     r1 = intake.chat(c, [{"speaker": "customer", "text": "I hit a divider"}])
     r2 = intake.chat(c, [{"speaker": "customer", "text": "a"}, {"speaker": "customer", "text": "b"}], r1["fnol_id"])
     fields = {**r2["result"]["output"]["extracted"], **overrides}
+    _fnol_docs(env, r1["fnol_id"])
     return r1["fnol_id"], [r1["result"]["id"], r2["result"]["id"]], fields
+
+
+def _fnol_docs(env, fnol_id, skip=()):
+    """The customer uploads RC, DL and a video with the report."""
+    for doc_type, name, data, mime in [("rc", "rc.jpg", tiny_jpeg(), JPEG), ("dl", "dl.jpg", tiny_jpeg(), JPEG),
+                                       ("damage_photos", "w.mp4", tiny_mp4(), "video/mp4")]:
+        if doc_type not in skip:
+            intake.upload_document(env["customer"], fnol_id, doc_type, name, data, mime)
+
+
+def _accept_docs(env, cid):
+    for d in store.get_claim(cid)["documents"]:
+        if d.get("ai_result_id") and not d.get("decision"):
+            decisions.decide(env["ops"], d["ai_result_id"], "accepted")
 
 
 def _registered(env) -> str:
     fnol_id, ids, fields = _fnol(env)
     claim = intake.confirm(env["customer"], fnol_id, ids, fields, "G-01")
+    _accept_docs(env, claim["id"])
     registration.register(env["ops"], claim["id"], by="vehicle_no")
     return claim["id"]
 
 
 def _upload_all(env, cid):
-    for doc_type, name, data, mime in [("rc", "rc.jpg", tiny_jpeg(), JPEG), ("dl", "dl.jpg", tiny_jpeg(), JPEG),
-                                       ("damage_photos", "w.mp4", tiny_mp4(), "video/mp4")]:
-        evidence.upload(env["customer"], cid, doc_type, name, data, mime)
+    """After registration only the garage's estimate is outstanding."""
     assessment.submit_estimate(env["garage"], cid, ESTIMATE)
-
-
-def _accept_docs(env, cid):
-    for d in store.get_claim(cid)["documents"]:
-        decisions.decide(env["ops"], d["ai_result_id"], "accepted")
 
 
 def _to_adjudication(env) -> str:
@@ -142,18 +151,39 @@ def test_upload_size_limit(env, monkeypatch):
 
 # --- AI recommends, humans decide ---------------------------------------------------------------------
 
-def test_evidence_incomplete_until_checks_accepted(env):
-    cid = _registered(env)
-    _upload_all(env, cid)
-    with pytest.raises(Conflict):
-        evidence.complete(env["ops"], cid)
+def test_report_refused_until_the_documents_are_uploaded(env):
+    c = env["customer"]
+    r1 = intake.chat(c, [{"speaker": "customer", "text": "I hit a divider"}])
+    r2 = intake.chat(c, [{"speaker": "customer", "text": "a"}, {"speaker": "customer", "text": "b"}], r1["fnol_id"])
+    fnol_id, ids = r1["fnol_id"], [r1["result"]["id"], r2["result"]["id"]]
+    fields = r2["result"]["output"]["extracted"]
+    _fnol_docs(env, fnol_id, skip=("dl", "damage_photos"))
+    with pytest.raises(ServiceError, match="Driver's licence"):
+        intake.confirm(c, fnol_id, ids, fields, "G-01")
+    with pytest.raises(ServiceError):                                   # a video is not a licence
+        intake.upload_document(c, fnol_id, "dl", "dl.mp4", tiny_mp4(), "video/mp4")
+    _fnol_docs(env, fnol_id, skip=("rc",))
+    claim = intake.confirm(c, fnol_id, ids, {**fields, "vehicle_no": "XX 00 XX 0000"}, "G-01")
+    assert claim["vehicle"]["reg_no"] == "MH 02 DN 4521"                # the vehicle comes from the signed-in policy
+    assert sorted(d["doc_type"] for d in claim["documents"]) == ["damage_photos", "dl", "rc"]
+
+
+def test_registration_refused_until_documents_verified(env):
+    fnol_id, ids, fields = _fnol(env)
+    cid = intake.confirm(env["customer"], fnol_id, ids, fields, "G-01")["id"]
+    with pytest.raises(Conflict, match="Verify the customer's documents"):
+        registration.register(env["ops"], cid, by="vehicle_no")
     _accept_docs(env, cid)
+    assert registration.register(env["ops"], cid, by="vehicle_no")["status"] == "evidence_pending"
+    with pytest.raises(Conflict):                                       # the garage estimate is still to come
+        evidence.complete(env["ops"], cid)
+    _upload_all(env, cid)
     assert evidence.complete(env["ops"], cid)["status"] == "under_triage"
 
 
 def test_override_needs_a_note(env):
-    cid = _registered(env)
-    _upload_all(env, cid)
+    fnol_id, ids, fields = _fnol(env)
+    cid = intake.confirm(env["customer"], fnol_id, ids, fields, "G-01")["id"]
     rid = store.get_claim(cid)["documents"][0]["ai_result_id"]
     with pytest.raises(ServiceError):
         decisions.decide(env["ops"], rid, "overridden", corrected={"verdict": "fail"})
@@ -192,12 +222,15 @@ def test_expired_dl_fails_the_rule_check(env, monkeypatch):
         return result
 
     monkeypatch.setattr(evidence.tasks, "check_document", expired)
-    cid = _registered(env)
-    doc = evidence.upload(env["customer"], cid, "dl", "dl.jpg", tiny_jpeg(), JPEG)
+    fnol_id, ids, fields = _fnol(env)
+    cid = intake.confirm(env["customer"], fnol_id, ids, fields, "G-01")["id"]
+    doc = next(d for d in store.get_claim(cid)["documents"] if d["doc_type"] == "dl")
     assert doc["rule_checks"][0]["rule"] == "dl_valid_on_loss_date" and doc["rule_checks"][0]["passed"] is False
-    decisions.decide(env["ops"], doc["ai_result_id"], "accepted")
+    _accept_docs(env, cid)
     dl = next(d for d in store.get_claim(cid)["documents"] if d["doc_type"] == "dl")
     assert dl["verdict"] == "fail"
+    with pytest.raises(Conflict, match="Driver's licence"):            # not registered with an expired licence
+        registration.register(env["ops"], cid, by="vehicle_no")
 
 
 # --- money ------------------------------------------------------------------------------------------
@@ -355,13 +388,15 @@ def test_guide_walks_the_whole_case1_journey(env):
     ops, garage, fin = env["ops"], env["garage"], env["finance"]
     fnol_id, ids, fields = _fnol(env)
     cid = intake.confirm(env["customer"], fnol_id, ids, fields, "G-01")["id"]
-    assert _guide_roles(cid) == ["claims_ops"]                                  # register
-    registration.register(ops, cid, by="vehicle_no")
-    assert _guide_roles(cid) == ["customer", "garage"]                          # uploads and estimate, in parallel
-    _upload_all(env, cid)
-    assert _guide_roles(cid) == ["claims_ops"]                                  # accept the document checks
+    assert _guide_roles(cid) == ["claims_ops"]                                  # verify the documents
+    assert "Documents" in guide.steps_for(store.get_claim(cid))[0]["href"]
     _assert_guide_is_actionable(env, cid)
     _accept_docs(env, cid)
+    assert "Register claim" in guide.steps_for(store.get_claim(cid))[0]["where"]
+    _assert_guide_is_actionable(env, cid)
+    registration.register(ops, cid, by="vehicle_no")
+    assert _guide_roles(cid) == ["garage"]                                      # the garage comes in now
+    _upload_all(env, cid)
     assert "Send to triage" in guide.steps_for(store.get_claim(cid))[0]["where"]
     _assert_guide_is_actionable(env, cid)
     evidence.complete(ops, cid)
@@ -413,5 +448,5 @@ def test_guide_focus_is_the_claim_on_screen_or_the_latest_open_one(env):
     assert guide.guide("customer")["claim"] is None
     cid = _registered(env)
     g = guide.guide("claims_ops")
-    assert g["claim"]["id"] == cid and g["steps"][0]["mine"] is False and g["steps"][0]["role"] == "customer"
+    assert g["claim"]["id"] == cid and g["steps"][0]["mine"] is False and g["steps"][0]["role"] == "garage"
     assert guide.guide("claims_ops", "INT-NOPE")["claim"]["id"] == cid

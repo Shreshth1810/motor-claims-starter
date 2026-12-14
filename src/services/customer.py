@@ -51,7 +51,7 @@ def tracker(actor: Actor, claim_id: str) -> dict:
         "checklist": evidence.checklist(claim),
         "documents": [{k: d.get(k) for k in ("id", "doc_type", "label", "filename", "verdict", "uploaded_at")}
                       for d in claim.get("documents", []) if d["uploaded_by"]["role"] == "customer"],
-        "can_upload": claim["status"] == "evidence_pending",
+        "can_upload": any(claim["status"] in v["statuses"] for v in upload_types.values()),
         "upload_types": upload_types,
         "max_mb": rules_config()["uploads"]["max_mb"],
         "customer_share": (claim.get("scope") or {}).get("customer_share"),

@@ -81,6 +81,35 @@
     });
   });
 
+  // Customer sign-in: name and mobile find the policy in mock PAS.
+  const signinForm = document.getElementById("signin-form");
+  if (signinForm) {
+    const msg = document.getElementById("signin-msg");
+    signinForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("signin-btn");
+      btn.disabled = true;
+      msg.textContent = "Looking up your policy...";
+      msg.classList.remove("bad");
+      try {
+        const data = await postJSON("/api/session/customer", {
+          first_name: signinForm.elements.first_name.value, last_name: signinForm.elements.last_name.value,
+          mobile: signinForm.elements.mobile.value,
+        });
+        msg.textContent = "";
+        signinForm.classList.add("hidden");
+        document.getElementById("signin-policy").textContent = data.user.name + ", policy " + data.policy.policy_no +
+          ": " + data.policy.vehicle + " " + data.policy.vehicle_no + " (cover to " + data.policy.end_date + ")";
+        document.getElementById("signin-found").classList.remove("hidden");
+        document.getElementById("signin-go").focus();
+      } catch (err) {
+        btn.disabled = false;
+        msg.textContent = err.message;
+        msg.classList.add("bad");
+      }
+    });
+  }
+
   // Person picker: another demo person in the same role (for example another customer).
   const personPicker = document.getElementById("person-picker");
   if (personPicker) {
@@ -351,7 +380,45 @@
     const confirmForm = document.getElementById("confirm-form");
     const confirmBtn = document.getElementById("confirm-btn");
     const confirmMsg = document.getElementById("confirm-msg");
-    const state = { turns: [], resultIds: [], fnolId: null, pending: [] };
+    const state = { turns: [], resultIds: [], fnolId: null, pending: [], complete: false, docs: {} };
+    const docBoxes = Array.from(document.querySelectorAll(".fnol-doc"));
+    const docsReady = () => docBoxes.every((box) => (state.docs[box.dataset.doc] || []).length > 0);
+    const updateConfirm = () => {
+      confirmBtn.disabled = !(state.complete && docsReady());
+      if (!state.complete) confirmMsg.textContent = "The assistant still needs a few details.";
+      else if (!docsReady()) confirmMsg.textContent = "Upload the documents to report the claim.";
+      else confirmMsg.textContent = "Check the details, then confirm.";
+    };
+    const showDocs = (docs) => {
+      state.docs = docs || {};
+      docBoxes.forEach((box) => {
+        const files = state.docs[box.dataset.doc] || [];
+        const out = box.querySelector(".fnol-doc-files");
+        out.textContent = files.length ? files.join(", ") : "Not uploaded";
+        box.classList.toggle("done", files.length > 0);
+      });
+      updateConfirm();
+    };
+    document.querySelectorAll(".fnol-doc-input").forEach((input) => {
+      input.addEventListener("change", async () => {
+        const box = input.closest(".fnol-doc");
+        for (const f of input.files) {
+          const fd = new FormData();
+          fd.append("file", f);
+          fd.append("doc_type", input.dataset.doc);
+          if (state.fnolId) fd.append("fnol_id", state.fnolId);
+          box.querySelector(".fnol-doc-files").textContent = "Uploading " + f.name + "...";
+          try {
+            const up = await postForm("/api/fnol/documents", fd);
+            state.fnolId = up.fnol_id;
+            showDocs(up.documents);
+          } catch (err) {
+            box.querySelector(".fnol-doc-files").textContent = "Could not upload " + f.name + ": " + err.message;
+          }
+        }
+        input.value = "";
+      });
+    });
     // Practice claim: put the example's next customer message in the box (first message, then the follow-up).
     const practiceFill = document.getElementById("practice-fill");
     if (practiceFill) {
@@ -377,6 +444,8 @@
           const up = await postForm("/api/fnol/upload", fd);
           state.fnolId = up.fnol_id;
           state.pending.push(up.file);
+          const photos = state.docs.damage_photos || [];
+          showDocs({ ...state.docs, damage_photos: photos.concat([up.name]) });
           say("customer", "[attached " + up.name + "]");
         } catch (err) {
           say("assistant", "Could not attach " + f.name + ": " + err.message);
@@ -389,7 +458,7 @@
     const fill = (fields) => {
       Object.entries(fields || {}).forEach(([k, v]) => {
         const input = confirmForm.elements[k];
-        if (!input || v === null || v === undefined) return;
+        if (!input || input.readOnly || v === null || v === undefined) return;
         if (input.type === "checkbox") input.checked = !!v;
         else input.value = v;
       });
@@ -416,8 +485,8 @@
         fill(out.extracted);
         document.getElementById("suggested-type").textContent =
           "Suggested claim type: " + out.suggested_claim_type.toUpperCase() + (out.missing_fields.length ? ". Still needed: " + out.missing_fields.join(", ") : "");
-        confirmBtn.disabled = !out.complete;
-        confirmMsg.textContent = out.complete ? "Check the details, then confirm." : "The assistant still needs a few details.";
+        state.complete = !!out.complete;
+        updateConfirm();
       } catch (err) {
         say("assistant", "Sorry, something went wrong: " + err.message);
       } finally {

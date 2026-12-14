@@ -129,6 +129,8 @@ def checklist(claim: dict) -> list[dict]:
     by_id = {}
     for spec in rules.mandatory_documents(claim["claim_type"], conditions):
         docs = [d for d in claim.get("documents", []) if d["doc_type"] == spec["id"]]
+        if docs and not spec.get("multiple"):
+            docs = docs[-1:]          # one RC, one DL: a replacement upload supersedes the earlier file
         source = spec.get("satisfied_by")
         if source == "fnol":
             status, note = ("pass" if claim.get("fnol") else "missing"), "Confirmed FNOL summary"
@@ -157,6 +159,15 @@ def checklist(claim: dict) -> list[dict]:
 def current_estimate(claim: dict) -> dict | None:
     live = [e for e in claim.get("estimates", []) if e["status"] == "submitted"]
     return live[-1] if live else None
+
+
+def customer_documents_ready(claim: dict) -> tuple[bool, list[str]]:
+    """Before registration: every document the customer uploaded at FNOL has passed and a person (claims ops) has
+    accepted or overridden its check. The garage estimate comes after registration."""
+    gaps = [f"{i['label']}: {i['status']}" for i in checklist(claim)
+            if i["source"] == "upload" and i["uploader"] == "customer" and i["required_by"] == "evidence"
+            and i["status"] != "pass"]
+    return (not gaps, gaps)
 
 
 def evidence_ready(claim: dict) -> tuple[bool, list[str]]:

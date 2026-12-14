@@ -17,7 +17,8 @@ python -m pytest -q               # offline, mock provider
 python scripts/check_gemini.py    # one live Gemini call to check the key
 ```
 
-The landing page at `/` lets you pick who to act as and lists five **practice claims** (Case 1, own damage up
+Customers sign in with first name, last name and mobile; the policy is found for them. The landing page at `/`
+lets you pick who to act as and lists five **practice claims** (Case 1, own damage up
 to ₹50,000): different customers, cars and accidents, each with its own depreciation, deductible and shares.
 Pick a role in the header to see that role's screens. Claims operations sees **Mock systems** (seeded PAS
 policies, CMS, IIB, bank payments, garages, surveyors) and **Rules & config**.

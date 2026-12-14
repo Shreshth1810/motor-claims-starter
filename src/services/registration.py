@@ -1,5 +1,6 @@
-"""Registration: claims ops finds the policy in mock PAS, checks cover dates and duplicates, creates the claim
-in mock CMS (claim number) and starts the SLA clock."""
+"""Registration: claims ops verifies the customer's documents (accepts or overrides each AI check), finds the
+policy in mock PAS, checks cover dates and duplicates, creates the claim in mock CMS (claim number) and starts
+the SLA clock. The garage is brought in after this, for the estimate."""
 from __future__ import annotations
 
 from datetime import date
@@ -7,6 +8,7 @@ from datetime import date
 from src.adapters import get_cms, get_pas
 from src.core import rules, store
 from src.core.normalise import reg_key
+from src.services import evidence
 from src.services.common import (
     Actor, Conflict, NotFound, ServiceError, claim_for, event, loss_date, move, now_iso, require_role,
     require_status,
@@ -41,6 +43,9 @@ def register(actor: Actor, claim_id: str, by: str = "vehicle_no", value: str | N
     require_role(actor, "claims_ops")
     claim = claim_for(actor, claim_id)
     require_status(claim, "registered")
+    ready, gaps = evidence.customer_documents_ready(claim)
+    if not ready:
+        raise Conflict("Verify the customer's documents first: " + "; ".join(gaps))
     found = preview(claim, by, value)
     if found["policy"] is None:
         raise NotFound(f"No policy in PAS for {by} {found['value']}")

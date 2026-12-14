@@ -33,7 +33,9 @@ def _lines(ex: dict) -> list[str]:
 
 
 def _view(ex: dict) -> dict:
-    return {**ex, "first_name": ex["customer"].split(" ")[0], "estimate_lines": _lines(ex)}
+    folder = "case01" if ex["user_id"] == "U-CUST" else ex["id"]
+    return {**ex, "first_name": ex["customer"].split(" ")[0], "estimate_lines": _lines(ex),
+            "samples_folder": f"data/samples/{folder}"}
 
 
 def with_status() -> list[dict]:
