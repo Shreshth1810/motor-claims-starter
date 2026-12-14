@@ -66,6 +66,21 @@
     });
   }
 
+  // Remove claims (demo housekeeping, claims operations): confirm, take the claim off every list, reload.
+  document.querySelectorAll(".claim-remove").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (!confirm("Remove claim " + btn.dataset.label + " from every list?\n\nIt disappears from work queues, Claims, Jobs and My claims. Its audit trail is kept.")) return;
+      btn.disabled = true;
+      try {
+        await postJSON("/api/claims/" + encodeURIComponent(btn.dataset.id) + "/remove", {});
+        window.location.reload();
+      } catch (err) {
+        btn.disabled = false;
+        alert("Could not remove: " + err.message);
+      }
+    });
+  });
+
   // Person picker: another demo person in the same role (for example another customer).
   const personPicker = document.getElementById("person-picker");
   if (personPicker) {

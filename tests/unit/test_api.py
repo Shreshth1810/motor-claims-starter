@@ -130,3 +130,35 @@ def test_landing_page_lists_roles_and_the_next_step(client):
     for path in ("/queue", "/claims"):
         _as(client, "claims_ops")
         assert 'id="guide"' in client.get(path).text
+
+
+def test_claims_ops_can_remove_a_practice_claim_from_every_list(client):
+    from src.core import store
+    _as(client, "customer")
+    r1 = client.post("/api/fnol/chat", json={"turns": [{"speaker": "customer", "text": "x"}]}).json()
+    r2 = client.post("/api/fnol/chat", json={"fnol_id": r1["fnol_id"], "turns": [
+        {"speaker": "customer", "text": "a"}, {"speaker": "customer", "text": "b"}]}).json()
+    claim = client.post("/api/fnol/confirm", json={"fnol_id": r1["fnol_id"], "garage_id": "G-01",
+                        "ai_result_ids": [r1["result"]["id"], r2["result"]["id"]],
+                        "fields": r2["result"]["output"]["extracted"]}).json()
+    cid = claim["id"]
+    assert client.post(f"/api/claims/{cid}/remove").status_code == 403          # customers cannot remove
+    _as(client, "claims_ops")
+    assert client.post(f"/api/claims/{cid}/register", json={"by": "vehicle_no"}).status_code == 200
+    page = client.get("/remove-claims").text
+    assert 'href="/remove-claims"' in page and f'data-id="{cid}"' in page
+    assert cid in client.get("/queue").text
+    events_before = len(store.list_events(cid))
+    assert client.post(f"/api/claims/{cid}/remove").json()["removed"] == cid
+    for path in ("/queue", "/claims", "/remove-claims"):
+        assert cid not in client.get(path).text
+    # Nothing is deleted: the claim, its status and its audit trail stay, with one more event.
+    kept = store.get_claim(cid)
+    assert kept["status"] == "evidence_pending" and kept["removed"]["by"] == "Rahul Verma"
+    assert len(store.list_events(cid)) == events_before + 1
+    assert store.list_claims(include_removed=True)[0]["id"] == cid
+    assert client.post(f"/api/claims/{cid}/remove").status_code == 409
+    _as(client, "customer")
+    assert client.get("/api/my/claims").json() == []
+    _as(client, "finance")
+    assert 'href="/remove-claims"' not in client.get("/payments").text

@@ -155,6 +155,10 @@ input[type=file]::file-selector-button:hover { background: #dde8f7; }
 .role-card-cta { margin-top: auto; color: var(--rc); font-weight: 600; }
 .role-grid.compact .role-card { padding: .85rem 1rem; box-shadow: none; }
 .role-grid.compact .role-card-summary { font-size: .9rem; color: var(--muted); }
+.btn.btn-danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+.btn.btn-danger:hover { background: #8f1c13; border-color: #8f1c13; }
+.sidenav a[href="/remove-claims"] { color: #f3b4ad; }
+
 /* Practice claims (landing) and practice hints (report page, garage estimate) */
 .section-note { max-width: 78ch; margin: -.35rem 0 .9rem; }
 .example-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 1rem; margin-bottom: 1.6rem; }

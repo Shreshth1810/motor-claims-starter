@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>Remove claims</h1>
+  <p class="muted">Take practice claims you no longer need off every list: work queues, Claims, the garage's jobs,
+    the customer's claims and the Next step guide. Nothing is deleted: the claim and its audit trail stay in the
+    database. To start again from scratch instead, run <code>python scripts/seed.py</code>.</p>
+</div>
+<section class="panel">
+  {% if claims %}
+  <table class="table">
+    <thead><tr><th>Claim</th><th>Vehicle</th><th>Policyholder</th><th>Status</th><th>Reported</th><th></th></tr></thead>
+    <tbody>
+      {% for c in claims %}
+      <tr><td><a href="/claims/{{ c.id }}"><strong>{{ c.claim_no or c.id }}</strong></a></td>
+        <td>{% if c.vehicle %}<span class="plate">{{ c.vehicle.reg_no }}</span>{% else %}-{% endif %}</td>
+        <td>{{ (c.policy or {}).holder_name or '-' }}</td>
+        <td><span class="status">{{ c.status_label }}</span></td>
+        <td class="nowrap">{{ c.created_at[:16].replace('T', ' ') }}</td>
+        <td class="right"><button type="button" class="btn btn-sm btn-danger claim-remove" data-id="{{ c.id }}"
+            data-label="{{ c.claim_no or c.id }}{% if c.policy %} ({{ c.policy.holder_name }}){% endif %}">Remove</button></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">
+    <strong>No claims to remove.</strong>
+    <span>Practice claims you report appear here.</span>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

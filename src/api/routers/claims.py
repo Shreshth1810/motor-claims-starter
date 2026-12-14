@@ -10,7 +10,8 @@ from src.api.deps import actor_for, role_can_open
 from src.core import store
 from src.core.workflow import get_workflow
 from src.services import (
-    adjudication, assessment, closure, customer, decisions, evidence, intake, payment, registration, review, triage,
+    adjudication, assessment, closure, customer, decisions, evidence, housekeeping, intake, payment, registration,
+    review, triage,
 )
 from src.services.common import Forbidden, NotFound, abs_path, claim_for
 
@@ -156,6 +157,12 @@ def finance_payments(request: Request):
 @router.get("/claims/{claim_id}/registration/preview")
 def registration_preview(claim_id: str, request: Request, by: str = "vehicle_no", value: str | None = None):
     return registration.preview(claim_for(_internal(request), claim_id), by, value)
+
+
+@router.post("/claims/{claim_id}/remove")
+def remove_claim(claim_id: str, request: Request):
+    """Demo housekeeping: take a practice claim off every list (claims operations only). Nothing is deleted."""
+    return housekeeping.remove_claim(actor_for(request), claim_id)
 
 
 @router.post("/claims/{claim_id}/register")

@@ -31,6 +31,7 @@ roles:
       - {label: Dashboard, path: /dashboard}
       - {label: Rules & config, path: /rules}
       - {label: Mock systems, path: /mock}
+      - {label: Remove claims, path: /remove-claims}
   surveyor:
     label: Surveyor / loss assessor
     summary: Inspects the vehicle on site and reports the loss (larger claims, from Case 2).

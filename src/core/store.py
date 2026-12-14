@@ -170,7 +170,9 @@ def get_claim_by_no(claim_no: str) -> dict | None:
     return _claim_from_row(row) if row else None
 
 
-def list_claims(statuses: list[str] | None = None) -> list[dict]:
+def list_claims(statuses: list[str] | None = None, include_removed: bool = False) -> list[dict]:
+    """Claims newest first. Claims removed from the lists (demo housekeeping: doc `removed`) are left out unless
+    include_removed; they and their audit trail stay in the database."""
     sql, args = "SELECT * FROM claims", []
     if statuses is not None:
         if not statuses:
@@ -179,7 +181,8 @@ def list_claims(statuses: list[str] | None = None) -> list[dict]:
         args = list(statuses)
     sql += " ORDER BY created_at DESC"
     with connect() as conn:
-        return [_claim_from_row(r) for r in conn.execute(sql, args).fetchall()]
+        claims = [_claim_from_row(r) for r in conn.execute(sql, args).fetchall()]
+    return claims if include_removed else [c for c in claims if not c.get("removed")]
 
 
 def save_claim(claim: dict) -> dict:

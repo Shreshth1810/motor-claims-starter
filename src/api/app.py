@@ -143,6 +143,16 @@ def claims_list(request: Request):
     return _page(request, "claims.html", title="Claims", claims=rows)
 
 
+@app.get("/remove-claims", response_class=HTMLResponse, include_in_schema=False)
+def remove_claims(request: Request):
+    """Demo housekeeping: pick practice claims to take off the lists."""
+    if (denied := _guard(request)):
+        return denied
+    wf = get_workflow()
+    rows = [{**c, "status_label": wf.label(c["status"])} for c in store.list_claims()]
+    return _page(request, "remove_claims.html", title="Remove claims", claims=rows)
+
+
 @app.get("/claims/{claim_id}", response_class=HTMLResponse, include_in_schema=False)
 def workspace(claim_id: str, request: Request):
     if (denied := _guard(request)):
