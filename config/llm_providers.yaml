@@ -8,5 +8,10 @@ providers:
     api_key_env: GEMINI_API_KEY
     temperature: 0.2
     max_output_tokens: 4096
+    # Media: up to inline_limit_mb in total is sent inside the request; above that, every photo and video
+    # goes through the Gemini Files API (uploaded, processed, used once, then deleted).
+    inline_limit_mb: 18
+    file_ready_timeout_s: 180      # how long to wait for Gemini to finish processing an uploaded video
+    file_poll_s: 2
   mock:
     model: mock-canned-v1

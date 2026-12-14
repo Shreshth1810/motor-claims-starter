@@ -97,6 +97,8 @@ class AnalyseDamageInput(BaseModel):
     files: list[FileRef]
     vehicle: Optional[str] = Field(None, description="make, model, variant")
     loss_description: Optional[str] = None
+    catalogue_parts: list[str] = Field(default_factory=list,
+                                       description="part names from the insurer's parts catalogue, to name parts with")
 
 
 class DamagedPart(BaseModel):

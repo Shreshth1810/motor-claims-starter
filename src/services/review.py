@@ -18,6 +18,11 @@ def _route(claim: dict, route: str) -> dict:
     raise Conflict(f"This claim has no {route} review route")
 
 
+def catalogue_names() -> list[str]:
+    """Names of catalogue parts the AI may use (paint material is a garage line, not visible damage)."""
+    return sorted(p["name"] for p in parts_by_id().values() if p["material"] != "paint_material")
+
+
 def match_part(name: str, catalogue: dict[str, dict]) -> str | None:
     """Suggest a catalogue part id for an AI part name (exact name first, then containment). Ops confirms."""
     wanted = name.strip().lower()
@@ -45,6 +50,7 @@ def analyse(actor: Actor, claim_id: str) -> dict:
         "files": [FileRef(path=str(abs_path(d["path"])), mime_type=d["mime_type"], ref=d["id"]) for d in media],
         "vehicle": f"{v['make']} {v['model']} {v['variant']}",
         "loss_description": claim["loss"]["description"],
+        "catalogue_parts": catalogue_names(),
     }, claim_id=claim_id)
     catalogue = parts_by_id()
     suggested = [{"part_id": match_part(p["part"], catalogue), "ai_part": p["part"], "location": p["location"],

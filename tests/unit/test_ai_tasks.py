@@ -119,3 +119,91 @@ def test_mock_variant_and_fallback():
     assert fallback == mock.generate_json("intake_chat", "", [], out_schema)
     with pytest.raises(ProviderError):
         mock.generate_json("no_such_task", "", [], out_schema)
+
+
+# --- Gemini media handling (offline: a fake client stands in for the SDK's network calls) ---------------
+
+class _FakeFile:
+    def __init__(self, name, mime, state):
+        self.name, self.uri, self.mime_type, self.state = name, f"https://files.example/{name}", mime, state
+
+
+class _FakeClient:
+    def __init__(self, states=("PROCESSING", "ACTIVE"), answer=None):
+        self.states, self.answer = list(states), answer
+        self.uploaded, self.deleted, self.contents = [], [], None
+        self.files, self.models = self, self                    # client.files.* and client.models.*
+
+    def upload(self, *, file, config):
+        f = _FakeFile(f"files/{len(self.uploaded) + 1}", config["mime_type"], self.states[0])
+        self.uploaded.append(f.name)
+        return f
+
+    def get(self, *, name):
+        return _FakeFile(name, "video/mp4", self.states[-1])
+
+    def delete(self, *, name):
+        self.deleted.append(name)
+
+    def generate_content(self, *, model, contents, config):
+        self.contents = contents
+        return type("R", (), {"text": self.answer, "candidates": []})()
+
+
+def _gemini(client, inline_mb):
+    import json as _json
+    p = GeminiProvider.__new__(GeminiProvider)
+    p.model, p.temperature, p.max_output_tokens, p._secret = "test-model", 0.2, 512, "secret-key"
+    p._configure_media({"inline_limit_mb": inline_mb, "file_poll_s": 0, "file_ready_timeout_s": 5})
+    p._client = client
+    if client.answer is None:
+        from src.ai.provider import MOCK_DIR, fill_placeholders
+        client.answer = fill_placeholders((MOCK_DIR / "analyse_damage.json").read_text(encoding="utf-8"))
+    return p
+
+
+def _media_parts(tmp_path):
+    from src.ai.provider import Part
+    photo, video = tmp_path / "front.jpg", tmp_path / "walk.mp4"
+    photo.write_bytes(b"\xff\xd8" + b"0" * 2000)
+    video.write_bytes(b"\x00" * 6000)
+    return [Part.of_text("look at these"), Part.of_file(photo, "image/jpeg"), Part.of_file(video, "video/mp4")]
+
+
+def test_gemini_small_media_goes_inline(tmp_path):
+    client = _FakeClient()
+    out = _gemini(client, inline_mb=1).generate_json("analyse_damage", "prompt", _media_parts(tmp_path),
+                                                     TASKS["analyse_damage"]["output"])
+    assert out["damaged_parts"] and client.uploaded == []
+    assert sum(1 for c in client.contents if c.inline_data is not None) == 2
+
+
+def test_gemini_large_media_uses_files_api_and_cleans_up(tmp_path):
+    client = _FakeClient(states=("PROCESSING", "ACTIVE"))
+    out = _gemini(client, inline_mb=0.001).generate_json("analyse_damage", "prompt", _media_parts(tmp_path),
+                                                         TASKS["analyse_damage"]["output"])
+    assert out["damaged_parts"]
+    assert client.uploaded == ["files/1", "files/2"] and client.deleted == client.uploaded
+    uris = [c.file_data.file_uri for c in client.contents if c.file_data is not None]
+    assert uris == ["https://files.example/files/1", "https://files.example/files/2"]
+    assert all(c.inline_data is None for c in client.contents)
+
+
+def test_gemini_failed_upload_stops_and_still_cleans_up(tmp_path):
+    client = _FakeClient(states=("PROCESSING", "FAILED"))
+    with pytest.raises(ProviderError, match="could not process"):
+        _gemini(client, inline_mb=0.001).generate_json("analyse_damage", "prompt", _media_parts(tmp_path),
+                                                       TASKS["analyse_damage"]["output"])
+    assert client.deleted == client.uploaded == ["files/1"]
+
+
+def test_gemini_errors_from_the_call_hide_the_key(tmp_path):
+    client = _FakeClient()
+
+    def boom(**kw):
+        raise RuntimeError("bad request with key secret-key")
+    client.generate_content = boom
+    with pytest.raises(ProviderError) as exc:
+        _gemini(client, inline_mb=1).generate_json("analyse_damage", "prompt", _media_parts(tmp_path),
+                                                   TASKS["analyse_damage"]["output"])
+    assert "secret-key" not in str(exc.value)

@@ -183,5 +183,5 @@ document_uploads:
   completion_photos: {label: Completion photos,             roles: [garage],   statuses: [repair_in_progress], ai_check: false, accept: "image/*"}
 
 uploads:
-  max_mb: 18                               # Gemini inline request limit is about 20 MB
+  max_mb: 100                              # per file; media over llm_providers.yaml inline_limit_mb goes via the Gemini Files API
   invoice_documents_required: [invoice, job_card, completion_photos]

@@ -319,3 +319,12 @@ def test_sla_stamped_on_every_status_change(env):
     doc = {"sla": {}}
     wf._stamp_sla(doc, no_sla)
     assert doc["sla"]["status_due_at"] is None
+
+
+def test_damage_analysis_is_given_catalogue_part_names(env):
+    cid = _to_adjudication(env)
+    [damage] = [r for r in store.list_ai_results(cid) if r["task"] == "analyse_damage"]
+    names = damage["input_refs"]["input"]["catalogue_parts"]
+    assert "Front bumper" in names and "Bonnet" in names
+    assert not any("Paint material" in n for n in names)
+    assert names == sorted(names)

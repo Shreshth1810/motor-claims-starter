@@ -97,7 +97,7 @@ Update this section at the end of every milestone or case.
   digital review (AI parts list, ops accepts or corrects), Gate 1 scope with depreciation, 18% GST and deductible,
   repair and invoice match, Gate 2 within the handler's authority, maker-checker payment through the mock bank,
   reconciliation, closure (settlement notice, CMS closed, NCB reset). Screens: customer report/my claims/tracker,
-  garage jobs, finance payment queue and reconciliation, the claim workspace tabs and action bar. 176 tests
+  garage jobs, finance payment queue and reconciliation, the claim workspace tabs and action bar. 181 tests
   passing offline, including `tests/cases/test_case_01_happy_path.py` (it also renders every role's screens at
   every stage).
 - Next: Case 2.
@@ -118,9 +118,17 @@ Decisions taken in Case 1 (approved with the Case 1 plan):
 - Synthetic policy wording clauses (`config/policy_wording.yaml`) feed the admissibility summary.
 - `scripts/make_samples.py` draws SPECIMEN RC and DL images into `data/samples/case01/`.
 
+After Case 1, before Case 2 (14 Dec 2026):
+- Damage analysis sends the catalogue's part names to Gemini (`catalogue_parts`) and the prompt asks it to use
+  them, so its parts list maps onto catalogue lines without manual picking.
+- Gemini media: up to `inline_limit_mb` in total goes inline; above that every photo and video is uploaded through
+  the Files API, waited on until processed, and deleted after the call. Upload limit per file is now 100 MB.
+- `LLM_PROVIDER` (mock or gemini) lives in `.env.local`; `.env.example` documents all three settings. The
+  config default is gemini, so without a key set `LLM_PROVIDER=mock`.
+
 Open after Case 1:
 - Live Gemini still not run (no key). The Gemini AI test waits for KPMG to confirm sample images may be sent.
-- Damage photos and a short walkaround video (under 18 MB) for the demo are to be supplied by the user.
+- Damage photos and a short walkaround video (up to 100 MB) for the demo are to be supplied by the user.
 - Fraud signals not computed yet: those needing data later cases bring (see the note in rules.yaml).
 
 Decisions taken in Milestone 0 where the plan was unclear (approved with the M0 plan):
@@ -142,7 +150,8 @@ Open after Milestone 0:
 - `scripts/check_gemini.py` has not been run live: it needs `GEMINI_API_KEY` and `GEMINI_MODEL` in `.env.local`.
   The five output schemas convert cleanly with the google-genai SDK offline.
 - Claim search box and notifications bell are inert; dashboard is a placeholder (Milestone 6).
-- Large videos (over about 20 MB) will need the Gemini Files API; inline parts only for now.
+- Media over `inline_limit_mb` (llm_providers.yaml) now goes through the Gemini Files API (added after Case 1;
+  not yet run live).
 - The 20 historical claims for the dashboard and sample photos/documents are not seeded yet.
 - Status SLA hours are set only where the plan gives a basis (In review, In adjudication, Payment in
   progress, Reopened).
