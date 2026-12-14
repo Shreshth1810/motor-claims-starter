@@ -88,8 +88,20 @@ class GeminiProvider(LLMProvider):
         self.model = model
         self.temperature = cfg.get("temperature", 0.2)
         self.max_output_tokens = cfg.get("max_output_tokens", 4096)
+        self._secret = api_key
         from google import genai          # imported lazily: tests and the mock provider never need it
         self._client = genai.Client(api_key=api_key)
+
+    def _safe(self, text: str) -> str:
+        """Strip the API key from any error text before it is raised, printed or logged."""
+        return str(text).replace(self._secret, "***") if self._secret else str(text)
+
+    @staticmethod
+    def _finish_reason(response) -> str:
+        try:
+            return str(response.candidates[0].finish_reason)
+        except (AttributeError, IndexError, TypeError):
+            return "unknown"
 
     def _contents(self, parts: list[Part]):
         from google.genai import types
@@ -117,23 +129,30 @@ class GeminiProvider(LLMProvider):
             response = self._client.models.generate_content(
                 model=self.model, contents=self._contents(parts), config=config)
         except Exception as exc:  # the SDK raises several error types; never include request details
-            raise ProviderError(f"Gemini call failed for {task}: {type(exc).__name__}: {exc}") from None
+            raise ProviderError(self._safe(f"Gemini call failed for {task}: {type(exc).__name__}: {exc}")) from None
         text = response.text or ""
+        if not text.strip():
+            raise ProviderError(f"Gemini returned no text for {task} (finish reason: {self._finish_reason(response)})")
         try:
             return schema.model_validate_json(text).model_dump()
         except Exception as exc:
-            raise ProviderError(f"Gemini returned output that does not match the {task} schema: {exc}") from None
+            raise ProviderError(self._safe(
+                f"Gemini returned output that does not match the {task} schema: {exc}")) from None
 
     def generate_text(self, prompt: str) -> str:
         from google.genai import types
         try:
             response = self._client.models.generate_content(
                 model=self.model, contents=prompt,
-                config=types.GenerateContentConfig(temperature=self.temperature, max_output_tokens=256),
+                config=types.GenerateContentConfig(temperature=self.temperature,
+                                                   max_output_tokens=self.max_output_tokens),
             )
         except Exception as exc:
-            raise ProviderError(f"Gemini call failed: {type(exc).__name__}: {exc}") from None
-        return (response.text or "").strip()
+            raise ProviderError(self._safe(f"Gemini call failed: {type(exc).__name__}: {exc}")) from None
+        text = (response.text or "").strip()
+        if not text:
+            raise ProviderError(f"Gemini returned no text (finish reason: {self._finish_reason(response)})")
+        return text
 
 
 def get_provider(name: str | None = None) -> LLMProvider:

@@ -1,10 +1,10 @@
 {
-  "summary": "Own-damage claim for a low-speed frontal collision, repaired cashless at a network garage. The assessed amount follows the approved scope, with the standard deductible applied.",
+  "summary": "Own-damage claim for a low-speed frontal collision, repaired cashless at a network garage. The assessed amount follows the approved scope, with parts depreciation and the standard deductible applied.",
   "recommendation": "admissible",
   "points": [
     {"point": "Loss date falls inside the policy period", "clause_ref": "Schedule - period of insurance"},
     {"point": "Accidental external means is covered under own damage", "clause_ref": "Section I - loss of or damage to the vehicle"},
-    {"point": "Zero-depreciation add-on waives parts depreciation", "clause_ref": "Add-on - zero depreciation"}
+    {"point": "Parts depreciation and the standard deductible were applied by the rules engine as the policy requires", "clause_ref": "Section I - depreciation and compulsory deductible"}
   ],
   "concerns": [],
   "confidence": 0.88,

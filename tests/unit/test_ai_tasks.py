@@ -83,6 +83,12 @@ def test_gemini_without_model_stops_with_clear_message(monkeypatch):
         GeminiProvider({"model": "", "api_key_env": "GEMINI_API_KEY"})
 
 
+def test_gemini_errors_never_contain_the_key(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "dummy-secret-123")
+    provider = GeminiProvider({"model": "some-model", "api_key_env": "GEMINI_API_KEY"})   # no network call
+    assert provider._safe("401 for key dummy-secret-123") == "401 for key ***"
+
+
 def test_gemini_without_key_stops_with_clear_message(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "")
     with pytest.raises(ProviderError, match="GEMINI_API_KEY"):
